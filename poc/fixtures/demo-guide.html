@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bookmark Pilot — Brave Desktop POC Guide</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #12151d; color: #edf1f8; line-height: 1.55; padding: 34px 44px; }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(251,84,43,0.16); border: 1px solid rgba(251,84,43,0.45); color: #ff8c6b; margin-bottom: 10px; }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    p.sub { margin: 0 0 24px; color: #a7b1c5; font-size: 15px; }
+    .grid { display: grid; gap: 14px; }
+    .card { background: #1a1f2b; border: 1px solid #2d3548; border-radius: 12px; padding: 16px 20px; }
+    .card h2 { margin: 0 0 6px; font-size: 16px; color: #ffffff; display: flex; align-items: center; gap: 8px; }
+    .num { background: #fb542b; color: #fff; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .card p { margin: 0 0 10px; color: #b8c2d6; font-size: 14px; }
+    a.btn { display: inline-block; padding: 7px 13px; border-radius: 8px; background: #263044; border: 1px solid #3c4a66; color: #e8f0ff; text-decoration: none; font-size: 13px; font-weight: 600; margin-right: 8px; }
+    a.btn:hover { background: #313e58; }
+    kbd { background: #0e1118; border: 1px solid #3a4256; border-radius: 5px; padding: 2px 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #f1f5fc; }
+    .note { margin-top: 22px; padding: 14px 18px; border-radius: 10px; background: #16222c; border: 1px solid #2b4459; font-size: 13.5px; color: #bfd6ea; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #ffd4b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">Local Offline POC Fixtures · Use --reset for a Fresh Pre-Demo Seed</span>
+    <h1>Bookmark Pilot — Brave Desktop Live Demo</h1>
+    <p class="sub">Press <kbd>⌥</kbd>+<kbd>⇧</kbd>+<kbd>D</kbd> on any fixture tab to open Bookmark Pilot, and open Brave’s Bookmark Manager via <strong>Bookmarks → Bookmark Manager</strong> (<kbd>⌥</kbd>+<kbd>⌘</kbd>+<kbd>B</kbd>).</p>
+    <div class="grid">
+      <div class="card">
+        <h2><span class="num">1</span> Instant Built-In Ranking + Clean Title + #hash Isolation</h2>
+        <p>Ranks <strong>Dev / Rust</strong> #1 in milliseconds, strips <code>(3)</code> and <code>— GitHub</code> with Undo, saves, reopens in Bookmarked mode, and treats <code>#middleware</code> as a separate bookmark.</p>
+        <a class="btn" id="link-rust" href="/rust-axum">Open Rust Fixture (localhost)</a>
+        <a class="btn" id="link-rust-hash" href="/rust-axum#middleware">Open #middleware Route</a>
+      </div>
+      <div class="card">
+        <h2><span class="num">2</span> Emoji Folder (“🔥”) + Optional On-Device Ollama</h2>
+        <p>Matches <strong>🔥</strong> #1 offline by bookmark content, and optionally refines via user-approved loopback Ollama (with opt-in extended context to see folder sample titles).</p>
+        <a class="btn" href="/espresso-guide">Open Espresso Fixture</a>
+      </div>
+      <div class="card">
+        <h2><span class="num">3</span> Opt-In Loose Bookmark Clustering + Session Undo</h2>
+        <p>Detects 3 loose WebAuthn/Passkeys bookmarks on the Bookmarks Bar, organizes them into one folder, and supports reopening in this session to undo the 3 moves.</p>
+        <a class="btn" href="/passkeys-guide">Open Passkeys Fixture</a>
+      </div>
+      <div class="card">
+        <h2><span class="num">4</span> Private Window Boundary</h2>
+        <p>Open Brave’s extension details, turn ON <strong>Allow in Private</strong>, then <strong>quit Brave and relaunch this same profile without <code>--reset</code></strong> (Brave may temporarily pause an unpacked extension until relaunch). Open a standard Private window (<kbd>⇧</kbd>+<kbd>⌘</kbd>+<kbd>N</kbd>), verify the popup shows <code>Private · In-Memory</code>, and note: <em>Private tabs skip model requests and learning writes. Bookmarks you save stay in Brave.</em></p>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Tip:</strong> All fixture pages are served locally from <code>poc/fixtures/</code> with zero external dependencies. Re-run the launcher with <code>--reset</code> anytime to restore the clean pre-demo bookmark tree.
+    </div>
+  </div>
+  <script>
+    const port = location.port ? ':' + location.port : '';
+    document.getElementById('link-rust').href = 'http://localhost' + port + '/rust-axum';
+    document.getElementById('link-rust-hash').href = 'http://localhost' + port + '/rust-axum#middleware';
+  </script>
+</body>
+</html>

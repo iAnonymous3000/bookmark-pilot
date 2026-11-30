@@ -1,0 +1,638 @@
+/* Popup type scale (finding 12): no text below 12 px. */
+:root {
+  --fs-meta: 0.75rem; /* 12 px: badges, shortcuts, hints */
+  --fs-small: 0.8125rem; /* 13 px: secondary text */
+  --fs-body: 0.875rem; /* 14 px: labels and headings */
+  --fs-title: 0.9375rem; /* 15 px: folder names in suggestions */
+}
+
+body {
+  inline-size: 400px;
+  min-block-size: 280px;
+}
+
+@media (max-width: 399px) {
+  body {
+    inline-size: 100%;
+  }
+}
+
+/* Browsers cap action popups at 600 px tall. Keep the header, the Save/Cancel row and the footer in
+   view by letting only the dialog body scroll when the content is taller than that. */
+.popup-shell {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 600px;
+}
+
+.popup-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.875rem;
+  border-block-end: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brand-icon {
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.popup-header h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.state-pill {
+  font-size: var(--fs-meta);
+  font-weight: 650;
+  padding: 0.1rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.state-pill.is-bookmarked {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.popup-main {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* No bottom padding: the sticky actions row supplies its own, so it sits flush when pinned. */
+  padding: 0.7rem 0.85rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Overflow must scroll, not squash rows: without this, height-limited flex children such as the
+   overflow-hidden URL row shrink below their content size. */
+.popup-main > * {
+  flex-shrink: 0;
+}
+
+.url-preview {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.32rem 0.58rem;
+  background-color: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  overflow: hidden;
+}
+
+.url-host {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.existing-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.42rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--success-soft);
+  color: var(--success);
+}
+
+.existing-location {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.duplicate-select {
+  min-block-size: 30px;
+  padding: 0.2rem 0.5rem;
+  font-size: var(--fs-small);
+}
+
+.near-match-note {
+  margin: 0;
+  padding: 0.36rem 0.58rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.route-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.route-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+#bookmark-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.compact-group {
+  gap: 0.2rem;
+}
+
+.form-group label {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0.1rem 0.25rem;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  border-radius: 4px;
+  min-block-size: 24px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.clean-title-row {
+  margin-block-start: 0.18rem;
+}
+
+.clean-title-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  inline-size: 100%;
+  text-align: start;
+  padding: 0.32rem 0.52rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--secondary-accent);
+  background-color: var(--secondary-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+  min-block-size: 30px;
+}
+
+.clean-title-pill:hover {
+  border-style: solid;
+}
+
+.clean-title-tag {
+  flex-shrink: 0;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--secondary-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.clean-title-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.section-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.section-row h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.engine-meta {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+
+.llm-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.llm-progress-wrap progress {
+  inline-size: 84px;
+  block-size: 6px;
+}
+
+.llm-progress-label {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+
+.suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.suggestion-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  inline-size: 100%;
+  text-align: start;
+  padding: 0.44rem 0.6rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  min-block-size: 40px;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.suggestion-chip:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border);
+}
+
+.suggestion-chip[aria-checked="true"] {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.chip-shortcut {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 0.08rem;
+  border-radius: 5px;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.suggestion-chip[aria-checked="true"] .chip-shortcut {
+  background-color: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.chip-body {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.chip-title {
+  font-size: var(--fs-title);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.chip-source {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  padding: 0.08rem 0.38rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--secondary-soft);
+  color: var(--secondary-accent);
+}
+
+.chip-confidence {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-chip[aria-checked="true"] .chip-confidence {
+  color: var(--accent);
+}
+
+.chip-path {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-sub {
+  display: block;
+}
+
+.chip-reason {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.late-llm-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.late-llm-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--secondary-accent);
+  background-color: var(--secondary-soft);
+  font-size: var(--fs-small);
+}
+
+.late-llm-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.late-llm-banner .btn {
+  flex-shrink: 0;
+}
+
+.ai-new-folder-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  inline-size: 100%;
+  padding: 0.44rem 0.62rem;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--secondary-accent);
+  background-color: var(--secondary-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-small);
+  text-align: start;
+  cursor: pointer;
+  min-block-size: 38px;
+}
+
+.ai-new-folder-chip > span:first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.ai-new-folder-chip strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.ai-new-folder-chip:hover {
+  border-style: solid;
+}
+
+.llm-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cluster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.cluster-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: var(--fs-small);
+}
+
+.cluster-copy span {
+  color: var(--text-muted);
+}
+
+.cluster-items-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.cluster-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  max-block-size: 120px;
+  overflow-y: auto;
+  padding-inline-end: 0.2rem;
+}
+
+.cluster-item-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 24px;
+  font-size: var(--fs-small);
+  color: var(--text);
+}
+
+.cluster-item-row input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+}
+
+.cluster-item-row label {
+  font-weight: 400;
+  font-size: var(--fs-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cluster-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.cluster-name-row label {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cluster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btn-compact {
+  min-block-size: 30px;
+  padding: 0.28rem 0.6rem;
+  font-size: var(--fs-small);
+}
+
+.folder-filter-wrap {
+  margin-block-end: 0.2rem;
+}
+
+.folder-filter-wrap input[type="search"] {
+  min-block-size: 32px;
+  padding: 0.3rem 0.58rem;
+  font-size: var(--fs-body);
+}
+
+.new-folder-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* Pinned to the bottom of the scrolling body so Save/Cancel are always reachable. The negative
+     inline margin lets its background span the full popup width over scrolled content. */
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-inline: -0.85rem;
+  padding: 0.55rem 0.85rem 0.7rem;
+  border-block-start: 1px solid var(--border-subtle);
+  background-color: var(--bg);
+}
+
+.actions-spacer {
+  flex: 1;
+}
+
+.popup-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border-block-start: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+  .btn-compact,
+  .link-btn,
+  .duplicate-select,
+  .folder-filter-wrap input[type="search"] {
+    min-block-size: 44px;
+  }
+}
+
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-meta);
+  padding: 0.04rem 0.3rem;
+  border-radius: 4px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text);
+}

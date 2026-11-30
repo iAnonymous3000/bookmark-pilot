@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Bookmark Pilot — Save Bookmark</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand-group">
+        <img src="../../icons/icon-48.png" alt="" width="24" height="24" class="brand-icon">
+        <div class="brand-text">
+          <h1 id="dialog-heading">Bookmark Pilot</h1>
+          <span id="bookmark-state-pill" class="state-pill">Built-in</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="open-settings-btn"
+        class="btn btn-ghost"
+        aria-label="Open Bookmark Pilot settings"
+      >
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main class="popup-main">
+      <p class="url-preview" id="url-preview">
+        <span class="visually-hidden">Current page: </span>
+        <span class="url-host" id="url-host">Loading current tab…</span>
+      </p>
+
+      <div id="existing-bar" class="existing-bar" hidden>
+        <p id="existing-location" class="existing-location"></p>
+        <div id="duplicate-picker-wrap" class="duplicate-picker-wrap" hidden>
+          <label for="duplicate-select" class="visually-hidden">Choose which exact bookmark copy to edit</label>
+          <select id="duplicate-select" class="duplicate-select"></select>
+        </div>
+      </div>
+
+      <p id="near-match-note" class="near-match-note" hidden></p>
+
+      <div id="route-change-banner" class="banner banner-info route-banner" role="alert" hidden>
+        <span id="route-change-text"></span>
+        <div class="route-actions">
+          <button type="button" id="route-refresh-btn" class="btn btn-secondary btn-compact">Refresh</button>
+          <button type="button" id="route-keep-btn" class="btn btn-primary btn-compact">Save original URL</button>
+        </div>
+      </div>
+
+      <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
+      <div id="status-banner" class="banner banner-success" role="status" aria-live="polite" hidden></div>
+
+      <form id="bookmark-form" method="POST" novalidate aria-labelledby="dialog-heading">
+        <!-- Title Field -->
+        <div class="form-group">
+          <label for="bookmark-title">Title</label>
+          <input
+            type="text"
+            id="bookmark-title"
+            name="title"
+            required
+            autocomplete="off"
+            enterkeyhint="done"
+            aria-invalid="false"
+            data-error="title-error"
+          >
+          <span id="title-error" class="field-error" hidden></span>
+
+          <div id="clean-title-row" class="clean-title-row" hidden>
+            <button type="button" id="apply-clean-title-btn" class="clean-title-pill">
+              <span class="clean-title-tag">Clean title</span>
+              <span id="clean-title-text" class="clean-title-value"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Suggested Folders Section -->
+        <section class="suggestions-section">
+          <div class="section-row">
+            <h2 id="suggestions-heading">Suggested folders</h2>
+            <span id="engine-meta" class="engine-meta">Analyzing…</span>
+          </div>
+
+          <div id="llm-progress-wrap" class="llm-progress-wrap" hidden>
+            <progress id="llm-progress" aria-labelledby="llm-progress-label"></progress>
+            <span id="llm-progress-label" class="llm-progress-label">Refining with local server…</span>
+          </div>
+
+          <div id="suggestions-list" class="suggestions-list" role="radiogroup" aria-labelledby="suggestions-heading"></div>
+
+          <div id="late-llm-wrap" class="late-llm-wrap" aria-live="polite" hidden></div>
+
+          <div id="ai-new-folder-wrap" class="ai-new-folder-wrap" hidden></div>
+
+          <p id="llm-note" class="llm-note" role="status" aria-live="polite" hidden></p>
+        </section>
+
+        <!-- Loose Bookmark Cluster Suggestion (explicit opt-in selection) -->
+        <div id="cluster-card" class="cluster-card" hidden>
+          <div class="cluster-copy">
+            <div class="label-row">
+              <strong id="cluster-title">Organize loose bookmarks</strong>
+              <button type="button" id="cluster-select-all-btn" class="link-btn">Select all</button>
+            </div>
+            <span id="cluster-desc"></span>
+          </div>
+          <div id="cluster-name-row" class="cluster-name-row" hidden>
+            <label for="cluster-name-input">New folder name</label>
+            <input
+              type="text"
+              id="cluster-name-input"
+              name="clusterFolderName"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="80"
+            >
+          </div>
+          <fieldset class="cluster-items-fieldset">
+            <legend class="visually-hidden">Select loose bookmarks to move</legend>
+            <div id="cluster-items-list" class="cluster-items-list"></div>
+          </fieldset>
+          <div class="cluster-actions">
+            <button type="button" id="cluster-apply-btn" class="btn btn-secondary btn-compact"></button>
+            <button type="button" id="cluster-undo-btn" class="btn btn-ghost btn-compact" hidden>Undo organize</button>
+          </div>
+        </div>
+
+        <!-- Full Folder Picker + Quick Filter + Inline New Folder Creator -->
+        <div class="form-group">
+          <div class="label-row">
+            <label for="folder-select">Destination folder</label>
+            <button
+              type="button"
+              id="toggle-new-folder-btn"
+              class="link-btn"
+              aria-expanded="false"
+              aria-controls="new-folder-panel"
+            >
+              + New folder
+            </button>
+          </div>
+
+          <search id="folder-filter-wrap" class="folder-filter-wrap" hidden>
+            <label for="folder-filter" class="visually-hidden">Filter destination folders</label>
+            <input
+              type="search"
+              id="folder-filter"
+              name="folderFilter"
+              placeholder="Filter folders…"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            >
+          </search>
+
+          <select id="folder-select" name="folderId" required></select>
+        </div>
+
+        <div id="new-folder-panel" class="new-folder-panel" hidden>
+          <div class="form-group compact-group">
+            <div class="label-row">
+              <label for="new-folder-name">New folder name</label>
+              <button type="button" id="cancel-new-folder-btn" class="link-btn">Cancel (Esc)</button>
+            </div>
+            <input
+              type="text"
+              id="new-folder-name"
+              name="newFolderName"
+              autocomplete="off"
+              placeholder="e.g. Kyoto Trip"
+              aria-invalid="false"
+              data-error="new-folder-error"
+            >
+            <span id="new-folder-error" class="field-error" aria-live="polite" hidden></span>
+          </div>
+          <div class="form-group compact-group">
+            <label for="new-folder-parent">Create inside</label>
+            <select id="new-folder-parent" name="newFolderParentId"></select>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="actions-row">
+          <button type="button" id="remove-btn" class="btn btn-danger" hidden>Remove</button>
+          <div class="actions-spacer"></div>
+          <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="save-btn" class="btn btn-primary">Save Bookmark</button>
+        </div>
+      </form>
+    </main>
+
+    <footer class="popup-footer">
+      <span><kbd>1</kbd>–<kbd>3</kbd> pick suggestion</span>
+      <span aria-hidden="true">·</span>
+      <span><kbd>Enter</kbd> save</span>
+      <span aria-hidden="true">·</span>
+      <span id="footer-privacy-note">Local browser engine</span>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

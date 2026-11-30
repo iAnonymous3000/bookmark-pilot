@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Settings | Bookmark Pilot</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-header">
+      <div class="header-inner">
+        <img src="../../icons/icon-128.png" alt="" width="40" height="40" class="hero-icon">
+        <div>
+          <h1>Bookmark Pilot Settings</h1>
+          <p class="subtitle">Private bookmark folder suggestions and title cleanup.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <div class="privacy-callout">
+        <h2>Private by design</h2>
+        <p>
+          Bookmark Pilot has <strong>zero external internet permissions</strong> and no cloud backend.
+          Built-in folder ranking runs entirely inside your browser. Connecting a local model server
+          (<code>http://localhost</code> or <code>http://127.0.0.1</code>) is strictly optional and requires
+          your explicit opt-in below.
+        </p>
+      </div>
+
+      <div id="status-banner" class="banner banner-success" role="status" aria-live="polite" hidden></div>
+      <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
+
+      <form id="settings-form" method="POST" novalidate>
+        <!-- Engine Mode -->
+        <fieldset class="card-fieldset">
+          <legend>Suggestion engine</legend>
+
+          <div class="radio-option">
+            <input type="radio" id="mode-local" name="engineMode" value="local-only">
+            <label for="mode-local">
+              <span class="option-title">Built-in browser engine only (Default — zero setup)</span>
+              <span class="option-desc">
+                Ranks folders directly in your browser using folder names, saved bookmarks, and domain habits.
+                Requires no local server and zero host permissions.
+              </span>
+            </label>
+          </div>
+
+          <div class="radio-option">
+            <input type="radio" id="mode-auto" name="engineMode" value="auto">
+            <label for="mode-auto">
+              <span class="option-title">Built-in engine + optional local server refinement</span>
+              <span class="option-desc">
+                Shows built-in suggestions immediately, then optionally refines picks using a user-managed
+                loopback server (Ollama, LM Studio, or llama.cpp). Never runs in Private windows.
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Optional Local Server -->
+        <fieldset id="llm-fieldset" class="card-fieldset">
+          <legend>Optional local model server (loopback HTTP only)</legend>
+
+          <div class="permission-row">
+            <div class="permission-meta">
+              <span class="permission-label">Loopback host permission:</span>
+              <span id="permission-badge" class="perm-badge">Not granted</span>
+            </div>
+            <button type="button" id="revoke-perm-btn" class="btn btn-secondary btn-compact" hidden>
+              Revoke access
+            </button>
+          </div>
+
+          <div class="radio-row" role="group" aria-label="Local server type">
+            <div class="radio-inline">
+              <input type="radio" id="provider-ollama" name="provider" value="ollama">
+              <label for="provider-ollama">Ollama (<code>http://localhost:11434</code>)</label>
+            </div>
+            <div class="radio-inline">
+              <input type="radio" id="provider-openai" name="provider" value="openai-compat">
+              <label for="provider-openai">LM Studio / llama.cpp (OpenAI-compatible)</label>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label for="endpoint-input">Local server URL</label>
+            <span id="endpoint-hint" class="field-hint">
+              Only plain <code>http://localhost</code> or <code>http://127.0.0.1</code> root or <code>/v1</code> URLs are accepted. Redirects are blocked.
+            </span>
+            <input
+              type="url"
+              id="endpoint-input"
+              name="endpoint"
+              required
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-invalid="false"
+              aria-describedby="endpoint-hint"
+              data-error="endpoint-error"
+              placeholder="http://localhost:11434"
+            >
+            <span id="endpoint-error" class="field-error" hidden></span>
+          </div>
+
+          <div class="field-block">
+            <label for="model-input">Local model name (leave blank to auto-pick fastest local chat model)</label>
+            <span id="model-hint" class="field-hint">
+              Compact local models like <code>llama3.2:3b</code>, <code>qwen2.5:3b</code>, or <code>gemma3:4b</code> work best. Cloud-routed models (<code>:cloud</code>) are blocked.
+            </span>
+            <div class="input-with-action">
+              <input
+                type="text"
+                id="model-input"
+                name="model"
+                list="detected-models-list"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="model-hint"
+                placeholder="Auto-detect"
+              >
+              <datalist id="detected-models-list"></datalist>
+              <button type="button" id="detect-models-btn" class="btn btn-secondary">
+                Test &amp; verify model
+              </button>
+            </div>
+          </div>
+
+          <div id="connection-result" class="banner banner-info" role="status" aria-live="polite" hidden></div>
+
+          <div class="check-option">
+            <input type="checkbox" id="extended-context-check" name="sendExtendedContext">
+            <label for="extended-context-check">
+              <span class="option-title">Include page snippet &amp; sample folder bookmark titles</span>
+              <span class="option-desc">
+                Off by default for stricter privacy. Turn on only if you want your local server to see a short page snippet and up to 3 existing bookmark titles per candidate folder.
+              </span>
+            </label>
+          </div>
+
+          <div class="payload-box">
+            <strong>What is sent to your local server when enabled:</strong>
+            <p id="payload-disclosure-text"></p>
+            <p class="daemon-caveat">
+              Note: Bookmark Pilot enforces loopback HTTP and blocks identifiable <code>:cloud</code> models,
+              but your local server controls its own logs and routing (for example, LM Studio Link remote routing).
+              Testing a connection uses only a synthetic sample and does not enable popup inference until you click <strong>Save Settings</strong>.
+            </p>
+          </div>
+
+          <details class="setup-help">
+            <summary>Ollama origin setup (scoped to this extension ID only)</summary>
+            <div class="setup-help-body">
+              <p>
+                If Ollama rejects extension requests with HTTP 403, allow <strong>only</strong> this specific extension ID (never set <code>*</code>, which exposes Ollama to arbitrary websites):
+              </p>
+              <pre><code id="ollama-origin-cmd">OLLAMA_ORIGINS="chrome-extension://&lt;extension-id&gt;"</code></pre>
+              <p>
+                On macOS, run <code>launchctl setenv OLLAMA_ORIGINS "chrome-extension://…"</code> and reopen the Ollama app. On Linux/Windows, set the <code>OLLAMA_ORIGINS</code> environment variable for the Ollama service and restart it.
+              </p>
+            </div>
+          </details>
+        </fieldset>
+
+        <!-- Behavior Preferences -->
+        <fieldset class="card-fieldset">
+          <legend>Bookmarking behavior</legend>
+
+          <div class="check-option">
+            <input type="checkbox" id="auto-select-check" name="autoSelectHighConfidence">
+            <label for="auto-select-check">
+              <span class="option-title">Pre-select clear top folder (&ge; 72% with top-2 margin)</span>
+              <span class="option-desc">
+                Pre-selects the top built-in folder only when it beats the runner-up clearly. Never switches your destination after you start interacting or when a local server responds late.
+              </span>
+            </label>
+          </div>
+
+          <div class="check-option">
+            <input type="checkbox" id="clean-title-check" name="suggestCleanTitle">
+            <label for="clean-title-check">
+              <span class="option-title">Offer one-click clean title suggestions</span>
+              <span class="option-desc">
+                Trims verified site suffixes and unread notification badges into a clickable pill below the title box.
+              </span>
+            </label>
+          </div>
+
+          <div class="check-option">
+            <input type="checkbox" id="cluster-check" name="suggestCluster">
+            <label for="cluster-check">
+              <span class="option-title">Suggest organizing clusters of related loose bookmarks</span>
+              <span class="option-desc">
+                When a new page topically matches 2+ unorganized bookmarks in the same root folder, shows a selectable checklist to group them together.
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Local Data Transparency & Shortcut -->
+        <div class="info-grid">
+          <div class="shortcut-card">
+            <h2>Extension local storage</h2>
+            <p id="local-stats-text">Checking local bookmark index…</p>
+          </div>
+
+          <div class="shortcut-card">
+            <h2>Keyboard shortcut</h2>
+            <p>
+              Default: <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> (<kbd>Option</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> on macOS).
+              Customize anytime in your browser’s extension shortcuts settings.
+            </p>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="reset-learning-btn" class="btn btn-secondary">
+            Clear local learning data
+          </button>
+          <button type="submit" id="save-settings-btn" class="btn btn-primary">
+            Save Settings
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <footer class="page-footer">
+      <p>Bookmark Pilot v1.0.0 — Zero telemetry. Zero developer servers. Saved bookmarks follow your browser’s own bookmark sync settings.</p>
+    </footer>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

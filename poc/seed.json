@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "description": "Reviewed pre-demo bookmark seed for Bookmark Pilot Brave Desktop POC. Contains no personal data and no pre-saved fixture URLs.",
+  "bookmarksBar": [
+    {
+      "type": "folder",
+      "title": "Dev",
+      "children": [
+        {
+          "type": "folder",
+          "title": "Rust",
+          "children": [
+            { "title": "Tokio — Async Rust Web Framework Runtime", "url": "https://tokio.rs/" },
+            { "title": "The Cargo Book — Rust Packages", "url": "https://doc.rust-lang.org/cargo/" },
+            { "title": "Tower Rust HTTP Middleware Docs", "url": "https://docs.rs/tower/" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "title": "Security & Privacy",
+      "children": [
+        { "title": "OWASP Threat Modeling Guide", "url": "https://owasp.org/threat-modeling" },
+        { "title": "MDN Content Security Policy (CSP)", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP" }
+      ]
+    },
+    {
+      "type": "folder",
+      "title": "🔥",
+      "children": [
+        { "title": "DF64 Gen 2 Flat Burr Espresso Grinder Review", "url": "https://espressoaf.example/df64" },
+        { "title": "Niche Zero Espresso Extraction & Burr Tuning", "url": "https://espressoaf.example/niche" },
+        { "title": "Light-Roast Espresso Shot Yield & Grind Guide", "url": "https://espressoaf.example/yield" }
+      ]
+    },
+    {
+      "type": "folder",
+      "title": "Recipes",
+      "children": [
+        { "title": "Sourdough Country Loaf Hydration Guide", "url": "https://baking.example/sourdough" }
+      ]
+    },
+    {
+      "type": "bookmark",
+      "title": "W3C WebAuthn Passkeys Level 3 Specification",
+      "url": "https://w3c.github.io/webauthn/"
+    },
+    {
+      "type": "bookmark",
+      "title": "Passkeys & WebAuthn Phishing-Resistant Auth Overview",
+      "url": "https://passkeys.dev/docs/intro/what-are-passkeys/"
+    },
+    {
+      "type": "bookmark",
+      "title": "FIDO2 WebAuthn Passkeys Hardware Authenticators",
+      "url": "https://fidoalliance.org/fido2/"
+    }
+  ],
+  "otherBookmarks": [
+    { "title": "Quarterly Tax Filing Calendar", "url": "https://taxes.example/calendar" },
+    { "title": "Weekend Hiking Trails in Marin County", "url": "https://trails.example/marin" },
+    { "title": "Flight Status & Boarding Passes", "url": "https://airline.example/status" },
+    { "title": "Local Farmers Market Schedule", "url": "https://market.example/hours" },
+    { "title": "Mechanical Keyboard Switch Comparison Chart", "url": "https://keebs.example/switches" },
+    { "title": "San Francisco Ferry Schedule & Pier Map", "url": "https://ferry.example/schedule" },
+    { "title": "Bicycle Commute Route Map", "url": "https://bike.example/routes" }
+  ]
+}

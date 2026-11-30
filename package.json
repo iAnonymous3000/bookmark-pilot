@@ -1,0 +1,18 @@
+{
+  "name": "bookmark-pilot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Suggests the best bookmark folder and a clean title as you save pages, running privately in your browser.",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "assets": "node scripts/generate-store-assets.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "bench": "node scripts/bench-ranking.mjs",
+    "audit": "node scripts/package.mjs --audit",
+    "audit:release": "node scripts/package.mjs --audit --release",
+    "package": "node scripts/package.mjs",
+    "package:release": "node scripts/package.mjs --release"
+  }
+}

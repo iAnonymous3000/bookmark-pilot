@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WebAuthn Passkeys Architecture &amp; FIDO2 Deployment</title>
+  <meta name="description" content="Phishing-resistant authentication using WebAuthn Level 3 passkeys and FIDO2 hardware authenticators.">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f1219; color: #e8ecf4; line-height: 1.6; }
+    header { background: #161b26; border-bottom: 1px solid #283044; padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .logo { font-weight: 800; font-size: 16px; color: #ff785a; letter-spacing: -0.01em; }
+    .fixture-pill { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #2c2116; border: 1px solid #754a1f; color: #ffbe7a; }
+    .tag { font-size: 12px; color: #9aa5ba; background: #1e2433; border: 1px solid #2e374d; padding: 4px 10px; border-radius: 999px; }
+    main { max-width: 760px; margin: 30px 0 36px 44px; }
+    .eyebrow { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #8be2aa; margin-bottom: 10px; }
+    h1 { margin: 0 0 14px; font-size: 31px; line-height: 1.18; letter-spacing: -0.025em; }
+    p { color: #b7c0d2; font-size: 15.5px; margin: 0 0 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; }
+    .card { background: #171c28; border: 1px solid #293146; border-radius: 12px; padding: 16px 18px; }
+    .card h2 { margin: 0 0 6px; font-size: 15px; color: #f2f5fb; }
+    .card p { margin: 0; font-size: 13.5px; color: #9ea8bc; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <div class="logo">Security Engineering · Auth Spec</div>
+      <span class="fixture-pill">Local Offline POC Fixture</span>
+    </div>
+    <div class="tag">W3C WebAuthn Level 3 · FIDO2</div>
+  </header>
+  <main>
+    <span class="eyebrow">Phishing-Resistant Authentication</span>
+    <h1>WebAuthn Passkeys Architecture &amp; FIDO2 Deployment</h1>
+    <p>Passkeys replace passwords with origin-bound WebAuthn credentials stored in platform authenticators or FIDO2 hardware security keys. WebAuthn passkeys cryptographically bind every login assertion to the exact Relying Party origin.</p>
+    <div class="grid">
+      <div class="card">
+        <h2>Origin-Bound WebAuthn Passkeys</h2>
+        <p>Verified browser origins prevent phishing and adversary-in-the-middle replay for passkeys.</p>
+      </div>
+      <div class="card">
+        <h2>FIDO2 Hardware Authenticators</h2>
+        <p>Discoverable WebAuthn passkeys work across FIDO2 hardware keys and platform authenticators.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

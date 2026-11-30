@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Bookmark Pilot",
+  "short_name": "Bookmark Pilot",
+  "version": "1.0.0",
+  "minimum_chrome_version": "127",
+  "incognito": "spanning",
+  "description": "Suggests the best bookmark folder and a clean title as you save pages, running privately in your browser.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Bookmark Pilot (Alt+Shift+D)",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "options_page": "src/options/options.html",
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http://localhost:* http://127.0.0.1:*;"
+  },
+  "permissions": [
+    "bookmarks",
+    "activeTab",
+    "scripting",
+    "storage",
+    "contextMenus"
+  ],
+  "optional_host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Open Bookmark Pilot to save the current page"
+    }
+  }
+}

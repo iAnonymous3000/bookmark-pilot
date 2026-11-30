@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>(3) axum: Rust web framework — GitHub</title>
+  <meta name="description" content="Ergonomic and modular web framework built with Tokio, Tower, and Hyper in Rust.">
+  <meta property="og:site_name" content="GitHub">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #1f2328; line-height: 1.55; }
+    .gh-nav { background: #f6f8fa; border-bottom: 1px solid #d0d7de; padding: 13px 32px; display: flex; align-items: center; justify-content: space-between; }
+    .gh-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
+    .gh-crumb { color: #0969da; font-weight: 700; }
+    .gh-pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid #d0d7de; color: #57606a; background: #fff; }
+    .fixture-pill { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #fff4e5; border: 1px solid #f0b37e; color: #9a3f00; }
+    .gh-stats { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #57606a; }
+    .gh-stat { background: #fff; border: 1px solid #d0d7de; border-radius: 6px; padding: 4px 10px; font-weight: 600; }
+    main { max-width: 780px; margin: 24px 0 36px 40px; }
+    .readme-box { border: 1px solid #d0d7de; border-radius: 10px; overflow: hidden; }
+    .readme-head { background: #f6f8fa; padding: 10px 18px; border-bottom: 1px solid #d0d7de; font-size: 13px; font-weight: 600; color: #24292f; display: flex; justify-content: space-between; }
+    .readme-body { padding: 22px 28px; }
+    h1 { margin: 0 0 10px; font-size: 28px; letter-spacing: -0.02em; }
+    h2 { margin: 20px 0 8px; font-size: 18px; border-bottom: 1px solid #eaeef2; padding-bottom: 6px; }
+    p { margin: 0 0 12px; color: #24292f; font-size: 15px; }
+    .badges { display: flex; gap: 8px; margin: 10px 0 16px; }
+    .badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; background: #ddf4ff; color: #0969da; }
+    .badge.rust { background: #fff1e5; color: #bc4c00; }
+    pre { background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 8px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #24292f; overflow-x: auto; margin: 0; }
+    .hash-banner { display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #ddf4ff; border: 1px solid #54aeff; color: #0550ae; font-size: 13.5px; font-weight: 600; }
+    .hash-banner.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="gh-nav">
+    <div class="gh-brand">
+      <span>tokio-rs /</span> <span class="gh-crumb">axum</span>
+      <span class="gh-pill">Public</span>
+      <span class="fixture-pill">Local Offline POC Fixture</span>
+    </div>
+    <div class="gh-stats">
+      <span class="gh-stat">★ Star 22.4k</span>
+      <span class="gh-stat">Rust 99.6%</span>
+    </div>
+  </div>
+  <main>
+    <div id="hash-banner" class="hash-banner">Viewing section: #middleware — Tower Layer &amp; Request Middleware Architecture</div>
+    <div class="readme-box">
+      <div class="readme-head">
+        <span>README.md</span>
+        <span><a href="#middleware" style="color:#0969da;text-decoration:none;">Jump to #middleware</a></span>
+      </div>
+      <div class="readme-body">
+        <h1>axum</h1>
+        <div class="badges">
+          <span class="badge rust">Rust · Tokio</span>
+          <span class="badge">crates.io v0.8</span>
+          <span class="badge">docs.rs passing</span>
+        </div>
+        <p><strong>axum</strong> is a web application framework that focuses on ergonomics and modularity. Built directly on top of Tokio, Hyper, and Tower, it routes requests with zero macro magic and predictable compile-time type safety.</p>
+        <h2>High-level features</h2>
+        <p>Route requests to handlers with a macro-free API, parse requests declaratively using extractors, and share middleware cleanly across the entire Tower ecosystem including timeouts, tracing, and compression.</p>
+        <h2 id="middleware">Tower Middleware &amp; Routing</h2>
+        <pre>use axum::{routing::get, Router};
+
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/", get(|| async { "Hello, Brave!" }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}</pre>
+      </div>
+    </div>
+  </main>
+  <script>
+    function syncHash() {
+      const el = document.getElementById('hash-banner');
+      if (location.hash === '#middleware') el.classList.add('active');
+      else el.classList.remove('active');
+    }
+    window.addEventListener('hashchange', syncHash);
+    syncHash();
+  </script>
+</body>
+</html>

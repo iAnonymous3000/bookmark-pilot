@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacy Policy | Bookmark Pilot</title>
+  <style>
+    :root {
+      --bg-light: #ffffff;
+      --bg-dark: #15171c;
+      --surface-light: #f6f7f9;
+      --surface-dark: #1e2129;
+      --text-light: #16181d;
+      --text-dark: #f2f4f8;
+      --muted-light: #484e5c;
+      --muted-dark: #b0b8c8;
+      --border-light: #d7dbe3;
+      --border-dark: #323746;
+      --accent-light: #b42712;
+      --accent-dark: #ff785a;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --accent: var(--accent-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --accent: var(--accent-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+      }
+
+      color-scheme: light dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+    }
+    main, .inner, footer {
+      max-width: 720px;
+      margin-inline: auto;
+    }
+    main {
+      padding: 2rem 1.25rem 3rem;
+    }
+    h1 { margin: 0 0 0.35rem; font-size: 1.75rem; letter-spacing: -0.02em; }
+    h2 { margin: 1.85rem 0 0.5rem; font-size: 1.15rem; }
+    .meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .summary {
+      padding: 1rem 1.125rem;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      margin-bottom: 1.5rem;
+    }
+    ul { padding-left: 1.25rem; }
+    li { margin-bottom: 0.5rem; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1em 0.35em;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.25rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>Privacy Policy for Bookmark Pilot</h1>
+      <p class="meta">Last updated: November 30, 2026</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="summary">
+      <strong>Short version:</strong> Bookmark Pilot operates no cloud servers, accounts, analytics, or tracking.
+      Built-in folder ranking runs directly in your browser. Connecting a user-managed loopback model server is optional and off by default.
+    </div>
+
+    <h2>1. Chrome Web Store Limited Use Disclosure</h2>
+    <p>
+      Bookmark Pilot’s use of information received from browser APIs adheres to the Chrome Web Store User Data Policy,
+      including the Limited Use requirements. Data accessed locally is used solely to suggest bookmark folders, clean
+      bookmark titles, and organize bookmarks when you invoke the extension.
+    </p>
+
+    <h2>2. Data Accessed Locally in Your Browser</h2>
+    <ul>
+      <li><strong>Bookmark folders and saved bookmarks:</strong> Read locally when you open Bookmark Pilot so the built-in browser engine can rank matching folders and detect exact duplicates or loose bookmark clusters.</li>
+      <li><strong>Active webpage metadata (on demand only):</strong> When you click the Bookmark Pilot icon, press its keyboard shortcut, or use its right-click menu, Bookmark Pilot reads the active tab’s URL, title, meta description, headings, and a short lead text snippet in memory. Bookmark Pilot never invokes browser authentication, password, or geolocation APIs; however, if you invoke Bookmark Pilot on a page displaying personal, financial, health, location, or authentication-related text, that visible webpage text is read incidentally in memory solely for ranking and is never collected by the developer; extension-managed transient page text is discarded when the popup closes.</li>
+      <li><strong>Settings and local domain habits:</strong> Your extension preferences, most recently selected folder (from explicit non-private saves only), and compact domain-to-folder selection counts are stored locally in <code>chrome.storage.local</code>.</li>
+    </ul>
+
+    <h2>3. Storage &amp; Browser Bookmark Sync</h2>
+    <ul>
+      <li><strong>Local extension storage (<code>chrome.storage.local</code>):</strong> All Bookmark Pilot settings, last-used folder ID (from explicit non-private saves only), and learned domain counts stay exclusively in local browser storage and are never sent to any developer server or synced via <code>chrome.storage.sync</code>.</li>
+      <li><strong>Ephemeral session storage (<code>chrome.storage.session</code>, non-private windows only):</strong> Stores only (a) a 30-minute crash-safe cluster Undo journal keyed by SHA-256 hashes of URLs (not the URLs themselves), bookmark/folder IDs, and each moved bookmark’s original position (never raw URLs or page titles), and (b) a 30-second single-use <code>{ tabId, windowId, expiresAt }</code> handle (no URL or title) when a right-click review fallback window opens. Session records are never created in Private windows and clear automatically when the browser closes.</li>
+      <li><strong>Browser-managed bookmarks:</strong> Bookmarks you choose to save are written to your browser’s native bookmark tree and follow your browser’s own bookmark sync settings.</li>
+    </ul>
+
+    <h2>4. Private / Incognito Windows</h2>
+    <p>
+      In Private or Incognito windows, Bookmark Pilot runs its built-in engine strictly in memory: it never writes domain
+      habits, last-used folder IDs, or session Undo/review records to extension storage and never sends Private tab content to any optional local model
+      server. Bookmarks you explicitly save are still stored by the browser in your bookmark tree as expected.
+    </p>
+
+    <h2>5. Optional Local Model Server Connection</h2>
+    <p>
+      By default, Bookmark Pilot requires zero host permissions. If you explicitly opt in to local server refinement in
+      Settings and grant optional permission for your chosen loopback host (<code>http://localhost/*</code> or
+      <code>http://127.0.0.1/*</code>). Browsers grant this permission for every port on that host; Bookmark Pilot only
+      ever contacts the one server URL you configure:
+    </p>
+    <ul>
+      <li><strong>Default minimized payload:</strong> Sends only the page hostname (no path, query string, credentials, or hash fragment), page title, meta description, up to 3 headings, and writable candidate folder paths and counts, applying best-effort client-side redaction to common URI schemes (<code>https://</code>, <code>ftp://</code>, <code>file://</code>, <code>mailto:</code>, etc.), <code>www.</code> links, bare host/path links such as <code>example.com/reset?token=…</code> (reduced to the host name), query/slash paths, and email addresses. Because client-side pattern redaction is best-effort, plain prose or non-standard tokens inside visible webpage text cannot be guaranteed to be identified automatically; phone numbers, card or account numbers, and other personal details written as plain text are not detected. Historical bookmark titles and page body text are omitted by default.</li>
+      <li><strong>Optional extended context (off by default):</strong> Only if you check “Include page snippet &amp; sample folder bookmark titles” in Settings will a 320-character page snippet and up to 3 sample bookmark titles per candidate folder also be included, passed through the same best-effort redaction.</li>
+      <li><strong>Transport safeguards &amp; daemon boundaries:</strong> Bookmark Pilot enforces plain HTTP loopback URLs, blocks HTTP redirects, verifies model identity against the server catalog (rejecting identifiable <code>:cloud</code> / <code>remote_host</code> models and unknown aliases), revalidates live consent, configured model, and allowed fields before every content POST (including format-fallback retries), and cancels pending fetches immediately when the popup closes, permission is revoked, or settings turn refinement off. Your local inference server (Ollama, LM Studio, or llama.cpp) is third-party software you control and governs its own logging and downstream routing (such as remote proxies or LM Studio Link).</li>
+    </ul>
+
+    <h2>6. Third-Party Services &amp; Data Sharing</h2>
+    <p>
+      Bookmark Pilot uses zero developer-operated cloud servers, analytics, advertising networks, or crash reporters.
+      The developer never collects, sells, or shares your data with third parties. The only optional external software
+      integration is a user-configured loopback model server (Section 5), which is off by default and governed by your
+      own local server configuration.
+    </p>
+
+    <h2>7. Retention &amp; Your Controls</h2>
+    <ul>
+      <li>Clear all locally learned domain habits and last-used folder state anytime via <strong>Bookmark Pilot → Settings → Clear local learning data</strong>.</li>
+      <li>Revoke optional loopback host access anytime via <strong>Bookmark Pilot → Settings → Revoke access</strong>.</li>
+      <li>Uninstalling Bookmark Pilot removes all extension-managed preferences and learning data automatically.</li>
+    </ul>
+
+    <h2>8. Changes to This Policy</h2>
+    <p>
+      If Bookmark Pilot’s data practices change in a future release, this page will be updated with a revised date before the new version is published.
+    </p>
+
+    <h2>9. Contact</h2>
+    <p>
+      For privacy questions or support, contact: <strong>[REPLACE WITH YOUR CONTACT EMAIL OR SUPPORT URL]</strong>.
+    </p>
+  </main>
+
+  <footer>
+    <p>Bookmark Pilot — Private Smart Bookmarks</p>
+  </footer>
+</body>
+</html>

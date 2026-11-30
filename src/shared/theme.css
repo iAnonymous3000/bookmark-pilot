@@ -1,0 +1,360 @@
+/*
+ * Bookmark Pilot — Shared Design Tokens & Adaptive Light/Dark Theme.
+ * Uses color-scheme on :root with prefers-color-scheme fallback and light-dark() progressive enhancement.
+ */
+
+:root {
+  /* Raw Light / Dark Palette Tokens */
+  --bg-light: #ffffff;
+  --bg-dark: #15171c;
+
+  --surface-light: #f6f7f9;
+  --surface-dark: #1e2129;
+
+  --surface-hover-light: #eef0f4;
+  --surface-hover-dark: #272b36;
+
+  --surface-elevated-light: #ffffff;
+  --surface-elevated-dark: #232732;
+
+  --text-light: #16181d;
+  --text-dark: #f2f4f8;
+
+  --text-muted-light: #484e5c;
+  --text-muted-dark: #b0b8c8;
+
+  --border-light: #6e7482;
+  --border-dark: #6e7688;
+
+  --border-subtle-light: #d7dbe3;
+  --border-subtle-dark: #323746;
+
+  --accent-light: #b42712;
+  --accent-dark: #ff785a;
+
+  --accent-hover-light: #961f0d;
+  --accent-hover-dark: #ff9076;
+
+  --accent-soft-light: #fff1ed;
+  --accent-soft-dark: #381e1a;
+
+  --accent-text-light: #ffffff;
+  --accent-text-dark: #160906;
+
+  --secondary-accent-light: #6938ef;
+  --secondary-accent-dark: #b392ff;
+
+  --secondary-soft-light: #f3efff;
+  --secondary-soft-dark: #281f42;
+
+  --success-light: #147a3e;
+  --success-dark: #52df8a;
+
+  --success-soft-light: #ecfdf3;
+  --success-soft-dark: #142f20;
+
+  --danger-light: #b42318;
+  --danger-dark: #ff7a70;
+
+  --danger-soft-light: #fef3f2;
+  --danger-soft-dark: #381918;
+
+  --focus-ring-light: #0b57d0;
+  --focus-ring-dark: #8ab4f8;
+
+  --scrollbar-track-light: #eef0f4;
+  --scrollbar-track-dark: #1b1e25;
+  --scrollbar-thumb-light: #6b7280;
+  --scrollbar-thumb-dark: #8c95a6;
+
+  /* Default (Light) Semantic Tokens — fallback for browsers without light-dark() */
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-hover: var(--surface-hover-light);
+  --surface-elevated: var(--surface-elevated-light);
+  --text: var(--text-light);
+  --text-muted: var(--text-muted-light);
+  --border: var(--border-light);
+  --border-subtle: var(--border-subtle-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-text: var(--accent-text-light);
+  --secondary-accent: var(--secondary-accent-light);
+  --secondary-soft: var(--secondary-soft-light);
+  --success: var(--success-light);
+  --success-soft: var(--success-soft-light);
+  --danger: var(--danger-light);
+  --danger-soft: var(--danger-soft-light);
+  --focus-ring: var(--focus-ring-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-hover: var(--surface-hover-dark);
+    --surface-elevated: var(--surface-elevated-dark);
+    --text: var(--text-dark);
+    --text-muted: var(--text-muted-dark);
+    --border: var(--border-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --accent-text: var(--accent-text-dark);
+    --secondary-accent: var(--secondary-accent-dark);
+    --secondary-soft: var(--secondary-soft-dark);
+    --success: var(--success-dark);
+    --success-soft: var(--success-soft-dark);
+    --danger: var(--danger-dark);
+    --danger-soft: var(--danger-soft-dark);
+    --focus-ring: var(--focus-ring-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-hover: light-dark(var(--surface-hover-light), var(--surface-hover-dark));
+    --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
+    --text: light-dark(var(--text-light), var(--text-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+    --secondary-accent: light-dark(var(--secondary-accent-light), var(--secondary-accent-dark));
+    --secondary-soft: light-dark(var(--secondary-soft-light), var(--secondary-soft-dark));
+    --success: light-dark(var(--success-light), var(--success-dark));
+    --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+    --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+    --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  /* Viewport-wide native UI theming */
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+}
+
+@supports not (scrollbar-color: auto) {
+  :root,
+  .scroller {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Enforce HTML [hidden] semantics even when components declare author display: flex/inline-flex */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(button, input, select, textarea, a, summary):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+input[type="text"],
+input[type="url"],
+input[type="search"],
+select {
+  font: inherit;
+  font-size: max(0.9375rem, 1em);
+  color: var(--text);
+  background-color: var(--surface-elevated);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6875rem;
+  min-block-size: 38px;
+  inline-size: 100%;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+input[type="text"]:hover,
+input[type="url"]:hover,
+input[type="search"]:hover,
+select:hover {
+  border-color: var(--text-muted);
+}
+
+input:user-invalid,
+select:user-invalid,
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+@media (pointer: coarse) {
+  input[type="text"],
+  input[type="url"],
+  input[type="search"],
+  select,
+  button {
+    min-block-size: 48px;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.875rem;
+  min-block-size: 36px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.btn-secondary {
+  background-color: var(--surface-elevated);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+}
+
+.btn-danger {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  border-color: transparent;
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-muted);
+  border-color: transparent;
+  padding: 0.35rem 0.5rem;
+  min-block-size: 32px;
+  min-inline-size: 32px;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+  color: var(--text);
+}
+
+.banner {
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+.banner-success {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 30%, transparent);
+}
+
+.banner-error {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.banner-info {
+  background-color: var(--surface);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.78rem;
+  margin-block-start: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.field-error.is-hint {
+  color: var(--text-muted);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}

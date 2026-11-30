@@ -1,0 +1,335 @@
+.page-shell {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-header {
+  border-block-end: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  padding: 1.5rem 1.25rem;
+}
+
+.header-inner {
+  max-inline-size: 680px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.hero-icon {
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.page-main {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 680px;
+  margin-inline: auto;
+  padding: 1.5rem 1.25rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.privacy-callout {
+  padding: 1rem 1.125rem;
+  border-radius: var(--radius-md);
+  background-color: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.privacy-callout h2 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+
+.privacy-callout p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+#settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.card-fieldset {
+  margin: 0;
+  padding: 1.125rem;
+  min-inline-size: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.card-fieldset legend {
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding-inline: 0.4rem;
+  color: var(--text);
+}
+
+.card-fieldset.is-dimmed {
+  border-style: dashed;
+  background-color: var(--bg);
+}
+
+.payload-box {
+  padding: 0.65rem 0.78rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.payload-box p {
+  margin: 0;
+  color: var(--text);
+}
+
+.payload-box p.daemon-caveat {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.permission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.permission-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.83rem;
+}
+
+.permission-label {
+  color: var(--text-muted);
+}
+
+.perm-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.perm-badge.is-granted {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.btn-compact {
+  min-block-size: 30px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.radio-option,
+.check-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.radio-option input,
+.check-option input {
+  margin-block-start: 0.25rem;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.radio-option label,
+.check-option label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  cursor: pointer;
+}
+
+.option-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.option-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+
+.radio-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+}
+
+.radio-inline input {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+
+.field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field-block label {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.input-with-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.input-with-action input {
+  flex: 1 1 240px;
+}
+
+.setup-help {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-elevated);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.83rem;
+}
+
+.setup-help summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+  min-block-size: 24px;
+  display: list-item;
+  padding-block: 0.12rem;
+}
+
+.setup-help-body {
+  margin-block-start: 0.6rem;
+  color: var(--text-muted);
+}
+
+.setup-help-body p {
+  margin: 0.4rem 0;
+}
+
+.setup-help-body pre {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.setup-help-body pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.shortcut-card {
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.shortcut-card h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.92rem;
+}
+
+.shortcut-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.page-footer {
+  border-block-start: 1px solid var(--border-subtle);
+  padding: 1rem 1.25rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.page-footer p {
+  margin: 0;
+}
