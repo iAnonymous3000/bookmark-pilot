@@ -1,8 +1,8 @@
-# Bookmark Pilot — Smart Bookmarks for Brave & Chromium
+# Bookmark Pilot — Smart Bookmarks for Brave
 
 A Manifest V3 extension that suggests the best bookmark folder and a clean title as you save pages — **zero developer servers**, **zero telemetry**, and **zero install-time host permissions**.
 
-> **Scope note:** Because browser extensions cannot modify Brave/Chrome's built-in `Cmd+D` bookmark bubble, Bookmark Pilot provides a fast keyboard-driven save dialog (`Option+Shift+D` / `Alt+Shift+D` or toolbar click) that can validate the smart-bookmarking UX today before any native browser implementation.
+> **Scope note:** Because browser extensions cannot modify Brave's built-in `Cmd+D` bookmark bubble, Bookmark Pilot provides a fast keyboard-driven save dialog (`Option+Shift+D` / `Alt+Shift+D` or toolbar click) that can validate the smart-bookmarking UX today before any native Brave implementation.
 
 ## Key Features
 
@@ -13,9 +13,9 @@ A Manifest V3 extension that suggests the best bookmark folder and a clean title
 - **Private / Tor window isolation:** Never writes domain habits, last-used folder IDs, or session Undo/review records from Private windows to extension storage, and never forwards Private tab content to local model servers.
 - **Optional user-managed local model server:** Opt in via Settings to connect a loopback HTTP server (`http://localhost` or `http://127.0.0.1` — Ollama, LM Studio, or llama.cpp) with `redirect: 'error'`, canonical model verification blocking cloud-routed (`:cloud` / `remote_host`) and unknown aliases, embedded URI/path scrubbing, live mid-flight consent abort/re-check, port-based abort on popup close, and a strict complete-schema synthetic JSON probe.
 
-## Load Unpacked in Brave / Chrome
+## Load Unpacked in Brave
 
-1. Open `brave://extensions` (or `chrome://extensions`).
+1. Open `brave://extensions`.
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select this folder (`bookmark-pilot`).
 4. Pin **Bookmark Pilot** or press **`Option+Shift+D`** (macOS) / **`Alt+Shift+D`** (Windows/Linux). Customize anytime at `brave://extensions/shortcuts`.
@@ -40,8 +40,8 @@ Bookmark Pilot works out of the box with its built-in browser engine and zero ho
 ### Requirements
 
 - **Node.js 24.5 or newer.** The tests run the real popup and service-worker code against Node's built-in Web Locks (`navigator.locks`), added in 24.5. On older versions `npm test` stops with a clear message. There are no dependencies, so no `npm install` is needed.
-- **For `npm run test:browser`:** Brave, Chromium, or [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/). Branded Google Chrome 137 and later ignores the `--load-extension` flag the test relies on. The usual macOS and Linux install paths are found automatically; otherwise set `BRAVE_BIN` or `CHROME_BIN` to the browser binary.
-- **For `npm run assets`:** macOS (it resizes with `sips`) and Brave or Chrome.
+- **For `npm run test:browser`:** Brave, found automatically in its usual macOS and Linux install paths; otherwise set `BRAVE_BIN`. CI runs it in [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) through `CHROME_BIN`, because Brave isn't preinstalled on GitHub's runners.
+- **For `npm run assets`:** macOS (it resizes with `sips`) and Brave.
 - **For `npm run package` and `npm run check:zip`:** the `zip` and `unzip` commands, preinstalled on macOS and most Linux distributions. On Windows, use WSL.
 - **For the demo kit** (`node scripts/launch-brave-poc.mjs`): Brave. Set `BRAVE_BIN` if it isn't in `/Applications`.
 
@@ -65,13 +65,13 @@ GitHub Actions ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) runs o
 ## Scripts & Publishing Workflow
 
 - `npm test` — Run all unit, security, multilingual, and 10k-scale performance regression tests.
-- `npm run test:browser` — Load the unpacked extension into headless Brave (or Chrome) and check what unit tests cannot: the popup and Settings load under the real extension CSP without errors, Web Locks and session storage are shared between pages and the service worker (and a closed page releases its locks), and bookmark move/index behaviour matches what Undo relies on. Uses a throwaway profile.
+- `npm run test:browser` — Load the unpacked extension into headless Brave and check what unit tests cannot: the popup and Settings load under the real extension CSP without errors, Web Locks and session storage are shared between pages and the service worker (and a closed page releases its locks), and bookmark move/index behaviour matches what Undo relies on. Uses a throwaway profile.
 - `npm run check:zip` — Check that the committed release ZIP holds exactly `manifest.json`, `icons/` and `src/`, byte for byte, and that its SHA-256 matches the demo kit's pin.
 - `npm run bench` — Time the built-in suggestion pipeline cold (a fresh process per run, like each popup open) on synthetic 2,000 / 10,000 / 30,000-bookmark libraries. Add `--runs N` or `--sizes 5000,20000` to change it.
 - `npm run audit` — Run the draft pre-publish audit (warns on remaining contact/URL placeholders).
 - `npm run audit:release` — Run the strict release gate (fails non-zero if any placeholders remain).
 - `npm run package` — Run tests + draft audit and build `dist/bookmark-pilot-v1.0.0.zip`.
 - `npm run package:release` — Run tests + strict release gate and build `dist/bookmark-pilot-v1.0.0.zip`.
-- `npm run icons` / `npm run assets` — Regenerate PNG icons, and the 1280×800 / 440×280 store graphics by running the real popup and Settings pages in headless Brave (or Chrome) with sample data.
+- `npm run icons` / `npm run assets` — Regenerate PNG icons, and the 1280×800 / 440×280 store graphics by running the real popup and Settings pages in headless Brave with sample data.
 
 See [`CHROMEWEBSTORE.md`](./CHROMEWEBSTORE.md) and [`PRIVACY.md`](./PRIVACY.md) / [`docs/privacy.html`](./docs/privacy.html).
