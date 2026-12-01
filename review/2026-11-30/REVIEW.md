@@ -1,6 +1,6 @@
 # Bookmark Pilot v1.0.0 — Adversarial Review
 
-**Date:** 2026-11-30 · **Target:** `bookmark-pilot/` (project root) · **Build reviewed:** `dist/bookmark-pilot-v1.0.0.zip` (SHA-256 `6ec72007…984da`; current rebuild after fixes is `bc756f61…3efb`, see Fix status)
+**Date:** 2026-11-30 · **Target:** `bookmark-pilot/` (project root) · **Build reviewed:** `dist/bookmark-pilot-v1.0.0.zip` (SHA-256 `6ec72007…984da`; current rebuild, after the fixes and the UI redesign, is `07014309…0300`; see Fix status)
 
 ## Fix status (updated 2026-11-30)
 
@@ -26,6 +26,18 @@ All 14 findings are fixed. Finding 5 is a docs-only fix, and the strict release 
 | 7 | The popup is now capped at 600 px. Only its middle body scrolls, and the header and hint footer stay put. The Save/Cancel row is `position: sticky` at the bottom of the scrolling body, so it is always visible. Error and status banners scroll themselves into view, and after an Organize the Undo card does too. Making the body scroll exposed a squash bug, fixed in the same change: height-limited flex rows such as the URL preview had been shrinking instead of overflowing, so the body's children are now `flex-shrink: 0`. **Regression check:** `npm run assets` fails if Save or Cancel is outside the visible popup or covered. Against the old CSS it reports "#save-btn is outside the visible popup (799–837px of 600)". This check needs a browser, so it is not part of `npm test`. |
 | 12 | **Type scale:** the popup now uses a four-step scale with nothing below 12 px. Badges, shortcuts and hints are 12 px, secondary text 13 px, labels and headings 14 px, and chip folder names 15 px. Before, the range was 10.4–14.9 px. **Chips:** the suggestion chips are now a `role="radiogroup"` of `role="radio"` buttons with `aria-checked`, replacing the old `aria-pressed` toggles. Only the selected chip, or the first when none is selected, sits in the Tab order. Arrow keys and Home/End move the selection without leaving the group. Each chip declares its `aria-keyshortcuts` (1–3), because the visible badge is `aria-hidden`. **Regression coverage:** `Review #12` in the test file checks roles, shortcuts, the single Tab stop and arrow, Home and End behaviour; it fails on the previous build. `npm run assets` also fails if any rendered popup text is under 12 px; against the old CSS it reports 10.4–11.7 px on the pill, badges, shortcuts and confidence. |
 
+**UI redesign (after the review):**
+
+- **Scope:** CSS only, in `src/shared/theme.css`, `src/popup/popup.css` and `src/options/options.css`. No HTML or JavaScript changed, so every id, ARIA attribute and button type is as before.
+- **Theme:** a cool neutral palette defined once with `light-dark()`. The extension's Chrome 127 minimum supports it, so the duplicated fallback tokens are gone. Elevation comes from soft shadows in light mode and a faint top highlight in dark mode. There is a 2 px focus ring, kept distinct from the accent, and the theme honours reduced-motion and forced-colours preferences.
+- **Density:**
+  - With a near-match note, the clean-title pill and 2 suggestions, the popup went from 664 px (scrolling) to 568 px. With 3 suggestions it is 567 px.
+  - The destination picker, Save/Cancel and the footer now all show without scrolling.
+  - Text stays at 12 px or larger, and the popup is still 400 px wide.
+- **Contrast:** checked on the rendered DOM in light and dark, as each text node's computed colour against the composited background behind it, plus field borders against 3:1. That covered a scene with every popup state shown (74 nodes) and Settings with every state shown (95 nodes). Nothing fell below AA.
+- **Build:** the ZIP was rebuilt and re-pinned, and the store images were regenerated.
+- **Generator fix:** `generate-store-assets.mjs` measured the document instead of the dialog. A popup shorter than 600 px therefore reported 600 px and rendered blank space below the footer. It now measures `.popup-shell` and sizes the frame to it, as Brave does.
+
 **Changes outside `src/`:**
 
 - **Docs:** `PRIVACY.md`, `docs/privacy.html` and `CHROMEWEBSTORE.md` now say the journal also stores original positions, and carry the finding-13 wording fixes.
@@ -46,9 +58,10 @@ All 14 findings are fixed. Finding 5 is a docs-only fix, and the strict release 
   - A fourth rebuild, after finding 7, was 112,096 bytes, SHA-256 `4add2643…72dc`.
   - A fifth rebuild, after finding 12, was 112,680 bytes, SHA-256 `4fb01728…525b`.
   - A sixth rebuild, after finding 8, was 113,324 bytes, SHA-256 `a0162c73…fbd5`.
-  - The current rebuild, after finding 9, is 113,060 bytes, SHA-256 `bc756f61184931bf08e1b54aa851fd246f0275785e7e5c56132fb5eef94d3efb`.
-  - It holds the same 18 runtime files, byte-identical to `src/`.
-- `EXPECTED_RELEASE_ZIP_SHA256` in `scripts/launch-brave-poc.mjs` now pins `bc756f61…`, and the launcher's own SHA-256 is now `86faeb7b…1e4e`.
+  - A seventh rebuild, after finding 9, was 113,060 bytes, SHA-256 `bc756f61…3efb`.
+  - The current rebuild, after the UI redesign below, is 114,533 bytes, SHA-256 `070143095f47d18c7a1f0c4d6e8725790ca3cd6c6778f768c35843f33e780300`. It was built through the strict release gate.
+  - It holds the same 18 runtime files, byte-identical to `src/` (`npm run check:zip`).
+- `EXPECTED_RELEASE_ZIP_SHA256` in `scripts/launch-brave-poc.mjs` now pins `07014309…`, and the launcher's own SHA-256 is now `4d34200f…9063`.
 - The POC kit's `--seed-only` check works with the current ZIP in headless Brave 158 (1.100.59), passing 3/3 runs. It verifies the pin, stages the 18 files, seeds the bookmarks, and confirms they survive a restart.
 - **Launcher race (pre-existing, now fixed):**
   - **Symptom:** the seed check failed about 1 run in 4–5 with `ReferenceError: chrome is not defined`. The old shipped ZIP failed the same way, so this was not a regression.
@@ -61,13 +74,13 @@ All 14 findings are fixed. Finding 5 is a docs-only fix, and the strict release 
 **Not done:**
 
 - `dist/bookmark-pilot-brave-poc.mp4` still shows the old build, including the "Passkey Authn" folder, the reversed Undo, and the auto-closing dialog.
-- Screenshots were re-rendered after finding 7.
-  - Screenshot 1: popup content is 666 px after the larger type. The dialog opens at the top, and the destination picker scrolls under the pinned Save/Cancel row.
-  - Screenshot 2: popup content is 925 px. The body is scrolled to the cluster card, with Save/Cancel and the footer still in view.
-- **Minor side effect:** the right-click fallback window is 640 px tall, so with the 600 px cap it now shows about 40 px of empty background below the dialog.
+- Screenshots were re-rendered after the UI redesign.
+  - Screenshot 1: the whole dialog fits at 567 px, with no scrolling. After finding 7 it was 666 px, and the destination picker scrolled under the pinned Save/Cancel row.
+  - Screenshot 2: popup content is 792 px (925 px before the redesign). The body is scrolled to the cluster card, with Save/Cancel and the footer still in view.
+- **Minor side effect:** the right-click fallback window is 640 px tall. A typical dialog is now shorter than that, so the window shows empty background below the dialog. It was about 40 px with the 600 px cap, and is roughly 70 px at the redesigned 567 px height. Not measured in a real window.
 - **New observation, not fixed:** loose-bookmark clustering is sensitive to extra page words. A clear three-link "espresso grinder" cluster disappears when the page also carries a site name ("Coffee Lab") and model words ("Gen 2"), because they dilute the page vector below the 0.34 similarity threshold. Screenshot 2 uses the same page data as the regression test.
 - The fixed popup has not been clicked through in a visible Brave window; the seed check only exercises the service worker.
-- No runtime files changed for finding 14 (only tests, scripts and docs), so the ZIP (`bc756f61…`) and its pin are unchanged; it still matches `src/` byte-for-byte.
+- No runtime files changed for finding 14 (only tests, scripts and docs), so that round left the ZIP (`bc756f61…`) and its pin unchanged.
 
 ## Scope and method
 

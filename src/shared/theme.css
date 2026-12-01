@@ -1,173 +1,70 @@
 /*
- * Bookmark Pilot — Shared Design Tokens & Adaptive Light/Dark Theme.
- * Uses color-scheme on :root with prefers-color-scheme fallback and light-dark() progressive enhancement.
+ * Bookmark Pilot — shared design tokens and base controls, light and dark.
+ *
+ * Colours follow the system theme through `color-scheme: light dark` and `light-dark()`
+ * (the manifest requires Chrome 127+, which supports both). Every text/background pair used
+ * here meets WCAG AA (4.5:1 for text, 3:1 for input borders and the focus ring) in both modes.
  */
 
 :root {
-  /* Raw Light / Dark Palette Tokens */
-  --bg-light: #ffffff;
-  --bg-dark: #15171c;
-
-  --surface-light: #f6f7f9;
-  --surface-dark: #1e2129;
-
-  --surface-hover-light: #eef0f4;
-  --surface-hover-dark: #272b36;
-
-  --surface-elevated-light: #ffffff;
-  --surface-elevated-dark: #232732;
-
-  --text-light: #16181d;
-  --text-dark: #f2f4f8;
-
-  --text-muted-light: #484e5c;
-  --text-muted-dark: #b0b8c8;
-
-  --border-light: #6e7482;
-  --border-dark: #6e7688;
-
-  --border-subtle-light: #d7dbe3;
-  --border-subtle-dark: #323746;
-
-  --accent-light: #b42712;
-  --accent-dark: #ff785a;
-
-  --accent-hover-light: #961f0d;
-  --accent-hover-dark: #ff9076;
-
-  --accent-soft-light: #fff1ed;
-  --accent-soft-dark: #381e1a;
-
-  --accent-text-light: #ffffff;
-  --accent-text-dark: #160906;
-
-  --secondary-accent-light: #6938ef;
-  --secondary-accent-dark: #b392ff;
-
-  --secondary-soft-light: #f3efff;
-  --secondary-soft-dark: #281f42;
-
-  --success-light: #147a3e;
-  --success-dark: #52df8a;
-
-  --success-soft-light: #ecfdf3;
-  --success-soft-dark: #142f20;
-
-  --danger-light: #b42318;
-  --danger-dark: #ff7a70;
-
-  --danger-soft-light: #fef3f2;
-  --danger-soft-dark: #381918;
-
-  --focus-ring-light: #0b57d0;
-  --focus-ring-dark: #8ab4f8;
-
-  --scrollbar-track-light: #eef0f4;
-  --scrollbar-track-dark: #1b1e25;
-  --scrollbar-thumb-light: #6b7280;
-  --scrollbar-thumb-dark: #8c95a6;
-
-  /* Default (Light) Semantic Tokens — fallback for browsers without light-dark() */
-  --bg: var(--bg-light);
-  --surface: var(--surface-light);
-  --surface-hover: var(--surface-hover-light);
-  --surface-elevated: var(--surface-elevated-light);
-  --text: var(--text-light);
-  --text-muted: var(--text-muted-light);
-  --border: var(--border-light);
-  --border-subtle: var(--border-subtle-light);
-  --accent: var(--accent-light);
-  --accent-hover: var(--accent-hover-light);
-  --accent-soft: var(--accent-soft-light);
-  --accent-text: var(--accent-text-light);
-  --secondary-accent: var(--secondary-accent-light);
-  --secondary-soft: var(--secondary-soft-light);
-  --success: var(--success-light);
-  --success-soft: var(--success-soft-light);
-  --danger: var(--danger-light);
-  --danger-soft: var(--danger-soft-light);
-  --focus-ring: var(--focus-ring-light);
-  --scrollbar-track: var(--scrollbar-track-light);
-  --scrollbar-thumb: var(--scrollbar-thumb-light);
-
-  @media (prefers-color-scheme: dark) {
-    --bg: var(--bg-dark);
-    --surface: var(--surface-dark);
-    --surface-hover: var(--surface-hover-dark);
-    --surface-elevated: var(--surface-elevated-dark);
-    --text: var(--text-dark);
-    --text-muted: var(--text-muted-dark);
-    --border: var(--border-dark);
-    --border-subtle: var(--border-subtle-dark);
-    --accent: var(--accent-dark);
-    --accent-hover: var(--accent-hover-dark);
-    --accent-soft: var(--accent-soft-dark);
-    --accent-text: var(--accent-text-dark);
-    --secondary-accent: var(--secondary-accent-dark);
-    --secondary-soft: var(--secondary-soft-dark);
-    --success: var(--success-dark);
-    --success-soft: var(--success-soft-dark);
-    --danger: var(--danger-dark);
-    --danger-soft: var(--danger-soft-dark);
-    --focus-ring: var(--focus-ring-dark);
-    --scrollbar-track: var(--scrollbar-track-dark);
-    --scrollbar-thumb: var(--scrollbar-thumb-dark);
-  }
-
-  @supports (color: light-dark(white, black)) {
-    --bg: light-dark(var(--bg-light), var(--bg-dark));
-    --surface: light-dark(var(--surface-light), var(--surface-dark));
-    --surface-hover: light-dark(var(--surface-hover-light), var(--surface-hover-dark));
-    --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
-    --text: light-dark(var(--text-light), var(--text-dark));
-    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
-    --border: light-dark(var(--border-light), var(--border-dark));
-    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
-    --accent: light-dark(var(--accent-light), var(--accent-dark));
-    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
-    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
-    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
-    --secondary-accent: light-dark(var(--secondary-accent-light), var(--secondary-accent-dark));
-    --secondary-soft: light-dark(var(--secondary-soft-light), var(--secondary-soft-dark));
-    --success: light-dark(var(--success-light), var(--success-dark));
-    --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
-    --danger: light-dark(var(--danger-light), var(--danger-dark));
-    --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
-    --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
-    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
-    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
-  }
-
-  /* Viewport-wide native UI theming */
   color-scheme: light dark;
+
+  /* Neutrals: a cool, quiet grey ramp like native browser chrome. */
+  --bg: light-dark(#ffffff, #1e1f23); /* popup body */
+  --canvas: light-dark(#f2f2f5, #18191c); /* Settings page background */
+  --surface: light-dark(#f5f5f7, #26272c); /* toolbars, notes, inset boxes */
+  --surface-elevated: light-dark(#ffffff, #2d2e34); /* fields, cards, chips */
+  --surface-hover: light-dark(#ededf0, #35363d);
+  --surface-active: light-dark(#e3e3e8, #3d3e46);
+
+  --text: light-dark(#1d1d1f, #ececf0);
+  --text-muted: light-dark(#585b63, #a9acb6);
+
+  --border: light-dark(#83868f, #80838e); /* input boundaries: >= 3:1 */
+  --border-control: light-dark(#c9cad0, #4a4c55); /* button outlines */
+  --border-subtle: light-dark(#e2e3e8, #393a41); /* dividers, card edges */
+
+  /* Brand accent (matches the icon), the "model" violet, and status colours. */
+  --accent: light-dark(#c0361b, #ff7d5f);
+  --accent-hover: light-dark(#a32b13, #ff967d);
+  --accent-soft: light-dark(#fff1ed, #3a241f);
+  --accent-text: light-dark(#ffffff, #1c0904);
+
+  --secondary-accent: light-dark(#6a3ed6, #b9a2ff);
+  --secondary-soft: light-dark(#f4f0fe, #2e2747);
+
+  --success: light-dark(#16764a, #5fd795);
+  --success-soft: light-dark(#ebf7f0, #1a3326);
+  --danger: light-dark(#c0251b, #ff8078);
+  --danger-soft: light-dark(#fdf0ef, #3e1f1d);
+
+  --focus-ring: light-dark(#1a66e0, #7eb0ff);
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: light-dark(#b7b9c0, #575a63);
+
+  /* Elevation: soft shadows in light mode; a faint top highlight carries it in dark mode. */
+  --shadow-xs: 0 1px 1px light-dark(rgb(16 18 24 / 0.05), rgb(0 0 0 / 0.3));
+  --shadow-sm:
+    0 1px 2px light-dark(rgb(16 18 24 / 0.06), rgb(0 0 0 / 0.32)),
+    0 1px 3px light-dark(rgb(16 18 24 / 0.05), rgb(0 0 0 / 0.22));
+  --highlight: inset 0 1px 0 light-dark(rgb(255 255 255 / 0), rgb(255 255 255 / 0.045));
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto,
+    Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur: 120ms;
+
   accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 999px;
-}
-
-@supports not (scrollbar-color: auto) {
-  :root,
-  .scroller {
-    scrollbar-width: auto;
-  }
-
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 999px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
 }
 
 *,
@@ -187,13 +84,21 @@ body {
   padding: 0;
   background-color: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 100%;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
+::selection {
+  background-color: color-mix(in srgb, var(--focus-ring) 28%, transparent);
+}
+
+/* Focus: a crisp 2px ring, distinct from the accent so it stays visible on primary buttons. */
 :where(button, input, select, textarea, a, summary):focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -209,20 +114,37 @@ body {
   white-space: nowrap !important;
 }
 
+/* ---- Text fields and selects ---- */
+
 input[type="text"],
 input[type="url"],
 input[type="search"],
 select {
   font: inherit;
-  font-size: max(0.9375rem, 1em);
+  font-size: 0.875rem;
+  line-height: 1.3;
   color: var(--text);
   background-color: var(--surface-elevated);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.5rem 0.6875rem;
-  min-block-size: 38px;
+  padding: 0.375rem 0.625rem;
+  min-block-size: 34px;
   inline-size: 100%;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  box-shadow: var(--shadow-xs), var(--highlight);
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+select {
+  padding-inline-end: 0.375rem;
+  cursor: pointer;
+}
+
+input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 input[type="text"]:hover,
@@ -232,10 +154,26 @@ select:hover {
   border-color: var(--text-muted);
 }
 
+/* Fields hug their ring (macOS style) instead of floating it 2px away. */
+input[type="text"]:focus-visible,
+input[type="url"]:focus-visible,
+input[type="search"]:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus-ring) 18%, transparent);
+}
+
 input:user-invalid,
 select:user-invalid,
 [aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 @media (pointer: coarse) {
@@ -248,50 +186,76 @@ select:user-invalid,
   }
 }
 
+/* ---- Buttons ---- */
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
   font: inherit;
+  font-size: 0.8125rem;
   font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.5rem 0.875rem;
-  min-block-size: 36px;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid transparent;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  padding: 0.4375rem 0.875rem;
+  min-block-size: 32px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  user-select: none;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform 60ms var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .btn-primary {
   background-color: var(--accent);
   color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 80%, black);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
 .btn-primary:hover:not(:disabled) {
   background-color: var(--accent-hover);
 }
 
+.btn-primary:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--accent-hover) 88%, black);
+  box-shadow: none;
+}
+
 .btn-secondary {
   background-color: var(--surface-elevated);
   color: var(--text);
-  border-color: var(--border);
+  border-color: var(--border-control);
+  box-shadow: var(--shadow-xs), var(--highlight);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--surface-hover);
 }
 
+.btn-secondary:active:not(:disabled) {
+  background-color: var(--surface-active);
+  box-shadow: none;
+}
+
 .btn-danger {
   background-color: var(--danger-soft);
   color: var(--danger);
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--danger) 25%, transparent);
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -302,9 +266,9 @@ select:user-invalid,
   background-color: transparent;
   color: var(--text-muted);
   border-color: transparent;
-  padding: 0.35rem 0.5rem;
-  min-block-size: 32px;
-  min-inline-size: 32px;
+  padding: 0.25rem;
+  min-block-size: 28px;
+  min-inline-size: 28px;
 }
 
 .btn-ghost:hover:not(:disabled) {
@@ -312,9 +276,15 @@ select:user-invalid,
   color: var(--text);
 }
 
+.btn-ghost:active:not(:disabled) {
+  background-color: var(--surface-active);
+}
+
+/* ---- Banners and messages ---- */
+
 .banner {
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-md);
   font-size: 0.8125rem;
   line-height: 1.4;
   border: 1px solid transparent;
@@ -324,13 +294,13 @@ select:user-invalid,
 .banner-success {
   background-color: var(--success-soft);
   color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 30%, transparent);
+  border-color: color-mix(in srgb, var(--success) 28%, transparent);
 }
 
 .banner-error {
   background-color: var(--danger-soft);
   color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 32%, transparent);
 }
 
 .banner-info {
@@ -341,8 +311,9 @@ select:user-invalid,
 
 .field-error {
   color: var(--danger);
-  font-size: 0.78rem;
-  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  margin-block-start: 0.125rem;
   overflow-wrap: anywhere;
 }
 
@@ -350,11 +321,57 @@ select:user-invalid,
   color: var(--text-muted);
 }
 
+code,
+kbd {
+  font-family: var(--font-mono);
+}
+
 code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.85em;
   background-color: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  padding: 0.1em 0.35em;
+  border-radius: var(--radius-xs);
+  padding: 0.05em 0.35em;
+}
+
+kbd {
+  display: inline-block;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-xs);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-control);
+  border-block-end-width: 2px;
+  color: var(--text);
+}
+
+/* ---- Accessibility preferences ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Windows High Contrast and other forced-colour modes: keep state and focus visible. */
+@media (forced-colors: active) {
+  .btn,
+  input[type="text"],
+  input[type="url"],
+  input[type="search"],
+  select {
+    border-color: ButtonText;
+  }
+
+  :where(button, input, select, textarea, a, summary):focus-visible {
+    outline-color: Highlight;
+  }
 }
