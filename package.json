@@ -4,11 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Suggests the best bookmark folder and a clean title as you save pages, running privately in your browser.",
+  "engines": {
+    "node": ">=24.5.0"
+  },
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",
     "assets": "node scripts/generate-store-assets.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/check-node.mjs && node --test tests/*.test.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
+    "check:zip": "node scripts/check-release-zip.mjs",
     "bench": "node scripts/bench-ranking.mjs",
     "audit": "node scripts/package.mjs --audit",
     "audit:release": "node scripts/package.mjs --audit --release",

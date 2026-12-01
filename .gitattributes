@@ -1,0 +1,7 @@
+# Keep LF line endings on every platform. CI and `npm run check:zip` compare the committed
+# release ZIP with src/ byte for byte, so a CRLF checkout on Windows would look like a change.
+* text=auto eol=lf
+
+*.png binary
+*.zip binary
+*.mp4 binary

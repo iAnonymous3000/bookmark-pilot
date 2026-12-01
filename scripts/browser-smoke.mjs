@@ -19,12 +19,23 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
+// Branded Google Chrome 137+ ignores --load-extension, so Brave and Chromium come first.
+// Chrome for Testing (used in CI) still honours it; point CHROME_BIN at it.
 const BROWSER_CANDIDATES = [
   process.env.BRAVE_BIN,
   process.env.CHROME_BIN,
+  // macOS
   '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium'
+  // Linux
+  '/usr/bin/brave-browser',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/google-chrome',
+  // Windows
+  'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 ].filter(Boolean);
 
 class Cdp {
@@ -157,11 +168,18 @@ async function main() {
     console.log(`Browser smoke test with ${path.basename(bin)} (headless), unpacked from src/`);
 
     let sw = null;
-    await waitFor(async () => {
-      const { targetInfos } = await cdp.send('Target.getTargets');
-      sw = targetInfos.find((t) => t.type === 'service_worker' && t.url.endsWith('/src/background/service-worker.js'));
-      return Boolean(sw);
-    }, 'extension service worker');
+    try {
+      await waitFor(async () => {
+        const { targetInfos } = await cdp.send('Target.getTargets');
+        sw = targetInfos.find((t) => t.type === 'service_worker' && t.url.endsWith('/src/background/service-worker.js'));
+        return Boolean(sw);
+      }, 'extension service worker');
+    } catch (err) {
+      throw new Error(
+        `${err.message}. The browser did not load the extension. Google Chrome 137 and later ignores ` +
+        '--load-extension; use Brave, Chromium or Chrome for Testing (set BRAVE_BIN or CHROME_BIN).'
+      );
+    }
     const extId = new URL(sw.url).hostname;
     const { sessionId: swSession } = await cdp.send('Target.attachToTarget', { targetId: sw.targetId, flatten: true });
     await cdp.send('Runtime.enable', {}, swSession);
