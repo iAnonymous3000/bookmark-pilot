@@ -148,5 +148,5 @@ Set and verified in the Chrome Web Store developer dashboard (deliberately not r
 5. Open **Settings** to verify Built-in browser engine works with zero host permissions, and that optional loopback access (`http://localhost/*` or `http://127.0.0.1/*`) is requested only when explicitly testing or enabling a local model server.
 
 ### Known Issues / Limitations
-- Browser internal pages (`chrome://`, `brave://`) restrict extension access to tab metadata; Bookmark Pilot detects this cleanly and explains why the page cannot be captured.
+- Brave's internal pages (`brave://…`) restrict extension access to tab metadata; Bookmark Pilot detects this cleanly and explains why the page cannot be captured.
 - Optional local model refinement depends on a user-run loopback server (such as Ollama, LM Studio, or llama.cpp), whose own logging and remote-routing settings remain under the user's control.
