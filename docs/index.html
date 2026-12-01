@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Bookmark Pilot suggests the best bookmark folder and a clean title as you save a page. It runs entirely in your browser, with no developer servers and no telemetry.">
+  <title>Bookmark Pilot: Smart bookmarks for Brave and Chromium</title>
+  <link rel="icon" href="icon-128.png" type="image/png">
+  <style>
+    /* Same palette as privacy.html so the two pages read as one site. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#ffffff, #15171c);
+      --surface: light-dark(#f6f7f9, #1e2129);
+      --text: light-dark(#16181d, #f2f4f8);
+      --muted: light-dark(#484e5c, #b0b8c8);
+      --border: light-dark(#d7dbe3, #323746);
+      --accent: light-dark(#b42712, #ff785a);
+      --accent-text: light-dark(#ffffff, #160906);
+      --focus: light-dark(#0b57d0, #8ab4f8);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 2.5rem 1.25rem 2rem;
+    }
+    .inner, main, footer {
+      max-width: 720px;
+      margin-inline: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .brand img { border-radius: 12px; flex-shrink: 0; }
+    h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
+    .tagline { margin: 0.25rem 0 0; color: var(--muted); }
+    .lead { margin: 1.5rem 0 0; font-size: 1.1rem; max-width: 60ch; }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.5rem;
+    }
+    .links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0.45rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .links a.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .links a:hover { text-decoration: underline; }
+    /* main carries its own side padding, so widen it by that much to line up with the header. */
+    main { max-width: calc(720px + 2.5rem); padding: 2rem 1.25rem 3rem; }
+    h2 { margin: 2rem 0 0.5rem; font-size: 1.15rem; }
+    h2:first-child { margin-top: 0; }
+    ul, ol { padding-left: 1.25rem; }
+    li { margin-bottom: 0.5rem; }
+    .note {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+    .note p { margin: 0; }
+    code, kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1em 0.35em;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.25rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <div class="brand">
+        <img src="icon-128.png" alt="" width="56" height="56">
+        <div>
+          <h1>Bookmark Pilot</h1>
+          <p class="tagline">Smart bookmarks for Brave and Chromium</p>
+        </div>
+      </div>
+      <p class="lead">
+        Suggests the best bookmark folder and a clean title as you save a page. Everything runs in your
+        browser: no developer servers, no telemetry, and no install-time host permissions.
+      </p>
+      <nav class="links" aria-label="Project links">
+        <a class="primary" href="https://github.com/iAnonymous3000/bookmark-pilot">Source on GitHub</a>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="https://github.com/iAnonymous3000/bookmark-pilot/issues">Support &amp; issues</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h2>What it does</h2>
+    <ul>
+      <li><strong>Folder suggestions as you save.</strong> Ranks your existing folders locally using folder paths, the bookmarks already inside them, and sites you save often.</li>
+      <li><strong>One-click clean titles.</strong> Offers a tidier title without site clutter or unread-count badges, and never overwrites what you type.</li>
+      <li><strong>Tidy loose bookmarks.</strong> When a page matches bookmarks that aren't in a subfolder yet, offers to group the ones you pick into a new folder, with Undo.</li>
+      <li><strong>Keyboard first.</strong> Open with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> on macOS), press <kbd>1</kbd>–<kbd>3</kbd> to pick a folder, and <kbd>Enter</kbd> to save.</li>
+      <li><strong>Private by design.</strong> Private windows are never recorded. An optional local model server (Ollama, LM Studio or llama.cpp on your own computer) is off until you turn it on.</li>
+    </ul>
+
+    <h2>Try it</h2>
+    <div class="note">
+      <p>Bookmark Pilot is not on the Chrome Web Store yet. You can load it from the source today.</p>
+    </div>
+    <ol>
+      <li>Download or clone the <a href="https://github.com/iAnonymous3000/bookmark-pilot">repository</a>.</li>
+      <li>Open <code>brave://extensions</code> (or <code>chrome://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
+      <li>Click <strong>Load unpacked</strong> and select the <code>bookmark-pilot</code> folder.</li>
+      <li>Pin Bookmark Pilot to the toolbar, or press the shortcut on any page.</li>
+    </ol>
+
+    <h2>Privacy</h2>
+    <p>
+      Bookmark Pilot has no developer servers and collects nothing. Read the full
+      <a href="privacy.html">privacy policy</a> for exactly what it reads, what it stores in your browser, and
+      what it sends to a local model server if you turn that on.
+    </p>
+  </main>
+
+  <footer>
+    <p>Bookmark Pilot v1.0.0 · Zero telemetry · Zero developer servers</p>
+  </footer>
+</body>
+</html>
