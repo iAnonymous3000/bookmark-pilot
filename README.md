@@ -1,77 +1,123 @@
-# Bookmark Pilot — Smart Bookmarks for Brave
+# Bookmark Pilot
 
-A Manifest V3 extension that suggests the best bookmark folder and a clean title as you save pages — **zero developer servers**, **zero telemetry**, and **zero install-time host permissions**.
+Bookmark Pilot is a Brave extension. When you save a page, it shows the best bookmark folder for the page and a clean title.
 
-> **Scope note:** Because browser extensions cannot modify Brave's built-in `Cmd+D` bookmark bubble, Bookmark Pilot provides a fast keyboard-driven save dialog (`Option+Shift+D` / `Alt+Shift+D` or toolbar click) that can validate the smart-bookmarking UX today before any native Brave implementation.
+Extensions cannot change the Brave bookmark bubble (`Cmd+D`). Thus, Bookmark Pilot has its own save dialog. Use it to test this user experience before a possible native version in Brave.
 
-## Key Features
+## How it works
 
-- **Built-in multilingual browser engine (zero setup):** Ranks writable bookmark folders locally (about 25 ms for 2,000 bookmarks and 80 ms for 10,000 — the full cold suggestion pipeline on an Apple M4, measured with `npm run bench`; browser API time is extra) using folder paths, all saved bookmarks, contiguous-phrase matching, Unicode/CJK/emoji tokenization, expanded public-suffix domain affinity, and deliberate non-private domain habits.
-- **Exact-URL & merge-safe editing:** Matches exact serialized URLs when editing, moving, or removing bookmarks (distinct `#hash` routes or query strings are never conflated), preserves unrelated concurrent edits while warning on same-field conflicts, and re-verifies tab URL drift or closed tabs before writing.
-- **Predictable defaults & keyboard workflow:** Only pre-selects a top folder when it exceeds both the confidence threshold (`72%`) and a clear top-2 margin; never shifts your selection once you start interacting, and freezes focused new-folder chips if a local model responds late.
-- **Loose-bookmark clustering & offline new-folder ideas:** Proposes new topic folders when no subfolder matches well. Every writable loose bookmark in the same root folder is checked against the page, and related ones are offered in an opt-in checklist. Matching can still miss a related group when the page carries extra words such as a site or product-model name. Undo is crash-safe (a SHA-256-hashed session journal), restores original positions, and removes the folder and page bookmark it created only while they are unchanged.
-- **Private window isolation:** Never writes domain habits, last-used folder IDs, or session Undo/review records from Private windows to extension storage, and never forwards Private tab content to local model servers. A bookmark you choose to save in a Private window is kept by Brave like any other. Brave's Tor windows are Private windows too, but they have not been tested separately.
-- **Optional user-managed local model server:** Opt in via Settings to connect a loopback HTTP server (`http://localhost` or `http://127.0.0.1` — Ollama, LM Studio, or llama.cpp) with `redirect: 'error'`, canonical model verification blocking cloud-routed (`:cloud` / `remote_host`) and unknown aliases, embedded URI/path scrubbing, live mid-flight consent abort/re-check, port-based abort on popup close, and a strict complete-schema synthetic JSON probe.
+Bookmark Pilot finds a folder in two steps. The first step always operates. The second step is optional.
 
-## Load Unpacked in Brave
+### Step 1: Built-in ranker (no model)
+
+- When you open the dialog, the extension reads the title, the description and the visible headings of the page.
+- It compares these words with each folder path and with the bookmarks in each folder.
+- It also uses the sites that you filed before. It does not record this data from Private windows.
+- For 10,000 bookmarks, Step 1 takes approximately 80 ms on an Apple M4 computer.
+- The extension selects a folder only if its confidence is 72% or more and the next folder is clearly lower.
+
+### Step 2: Local model (optional)
+
+- You can connect a model server on your computer: Ollama, LM Studio or llama.cpp. This function is off by default.
+- The extension sends a list of a maximum of 24 folders to the model. The list starts with the 10 best folders from Step 1.
+- The model can select only from this list.
+- The model can also recommend a new folder name and a cleaner title.
+- The extension sends the host name, the title, the description, a maximum of 3 headings and the folder names.
+- By default, it does not send the full URL, the page text or your bookmark history.
+- Settings has an option to send more: **Include page snippet & sample folder bookmark titles**.
+- If you select this option, the extension also sends 320 characters of page text and 3 bookmark titles for each folder.
+- The model results come after the Step 1 results. They do not change a folder that you selected.
+
+## Privacy
+
+- Bookmark Pilot has no servers and no telemetry.
+- It has no host permissions when you install it.
+- It reads a page only when you open the dialog.
+- In a Private window, it does not record the sites that you file or Undo data. It does not use the model.
+- Brave keeps a bookmark that you save in a Private window, as it keeps all other bookmarks.
+- We did not test Tor windows separately.
+
+For more data, read [`PRIVACY.md`](./PRIVACY.md).
+
+## Install
 
 1. Open `brave://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked** and select this folder (`bookmark-pilot`).
-4. Pin **Bookmark Pilot** or press **`Option+Shift+D`** (macOS) / **`Alt+Shift+D`** (Windows/Linux). Customize anytime at `brave://extensions/shortcuts`.
+2. Set **Developer mode** to on.
+3. Click **Load unpacked**.
+4. Select the `bookmark-pilot` folder.
+5. Open the page that you will save.
+6. Press `Option+Shift+D` (macOS) or `Alt+Shift+D` (Windows and Linux).
 
-## Optional Local Ollama Setup
+To change the keyboard shortcut, open `brave://extensions/shortcuts`.
 
-Bookmark Pilot works out of the box with its built-in browser engine and zero host permissions. To opt into a local Ollama server:
+## Connect a local model (optional)
 
-1. Pull a compact local chat model:
+1. Install a small model:
    ```sh
    ollama pull llama3.2:3b
    ```
-2. If Ollama returns HTTP 403, allow **only** this extension's specific origin (copy the exact pre-filled command from **Bookmark Pilot → Settings**; never set `OLLAMA_ORIGINS="*"`, which exposes Ollama to arbitrary websites):
-   ```sh
-   launchctl setenv OLLAMA_ORIGINS "chrome-extension://<your-extension-id>"
-   ```
-   Restart the Ollama app.
-3. Open **Bookmark Pilot → Settings**, click **Test & verify model** (runs a synthetic JSON check with zero user data), then select **Built-in engine + optional local server refinement** and click **Save Settings**.
+2. Open **Bookmark Pilot → Settings**.
+3. Click **Test & verify model**. The test sends only sample data.
+4. If Ollama returns HTTP 403, copy the `OLLAMA_ORIGINS` command from Settings.
+5. Run the command. It gives access to this extension only.
+6. Stop Ollama, then start it again.
+7. Select **Built-in engine + optional local server refinement**.
+8. Click **Save Settings**.
+
+> **WARNING:** Do not set `OLLAMA_ORIGINS` to `"*"`. This value lets all websites use your Ollama server.
+
+## Known limits
+
+- Cluster detection can miss related bookmarks if the page title has extra words, for example a site name.
+- Redaction is not complete. It does not find phone numbers or card numbers.
+- The local model server controls its own logs. Bookmark Pilot cannot control them.
+- The project does not have a license yet.
 
 ## Development
 
 ### Requirements
 
-- **Node.js 24.5 or newer.** The tests run the real popup and service-worker code against Node's built-in Web Locks (`navigator.locks`), added in 24.5. On older versions `npm test` stops with a clear message. There are no dependencies, so no `npm install` is needed.
-- **For `npm run test:browser`:** Brave, found automatically in its usual macOS and Linux install paths; otherwise set `BRAVE_BIN`. CI runs it in [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) through `CHROME_BIN`, because Brave isn't preinstalled on GitHub's runners.
-- **For `npm run assets`:** macOS (it resizes with `sips`) and Brave.
-- **For `npm run package` and `npm run check:zip`:** the `zip` and `unzip` commands, preinstalled on macOS and most Linux distributions. On Windows, use WSL.
-- **For the demo kit** (`node scripts/launch-brave-poc.mjs`): Brave. Set `BRAVE_BIN` if it isn't in `/Applications`.
+- Node.js 24.5 or later. The tests use the Web Locks API (`navigator.locks`) in Node.
+- It is not necessary to run `npm install`. The project has no dependencies.
+- Brave, for `npm run test:browser`, `npm run assets` and the demo kit. If Brave is not in the usual location, set `BRAVE_BIN`.
+- macOS, for `npm run assets`. The script uses `sips` to change the image size.
+- The `zip` and `unzip` commands, for `npm run package` and `npm run check:zip`. On Windows, use WSL.
 
-### Changing code in `src/`
+### Commands
 
-The release ZIP in `dist/` is committed, and the demo kit pins its SHA-256. `zip` stores file times, so the same source rebuilt on another machine gets a different hash. After changing anything in `src/`, `icons/` or `manifest.json`:
+| Command | Function |
+|---|---|
+| `npm test` | Runs the unit tests. |
+| `npm run test:browser` | Loads the extension in headless Brave and runs 11 checks in a real browser. |
+| `npm run bench` | Measures the time of Step 1 for 2,000, 10,000 and 30,000 bookmarks. Each run starts a new process. |
+| `npm run audit` | Runs the draft release audit. |
+| `npm run audit:release` | Runs the strict release audit. It fails if a placeholder remains. |
+| `npm run package` | Runs the tests and the draft audit, then builds the release ZIP. |
+| `npm run package:release` | Runs the tests and the strict audit, then builds the release ZIP. |
+| `npm run check:zip` | Makes sure that the release ZIP agrees with the source and with the demo kit hash. |
+| `npm run icons` | Makes the PNG icons again. |
+| `npm run assets` | Makes the store images from the real extension pages. |
+
+### After you change `src/`, `icons/` or `manifest.json`
+
+The repository contains the release ZIP. The demo kit records the SHA-256 hash of this ZIP. The `zip` command records file times, so a build on a different computer gives a different hash.
 
 1. Run `npm run package`.
-2. Run `npm run check:zip`. It prints the new ZIP's SHA-256; copy it into `EXPECTED_RELEASE_ZIP_SHA256` in `scripts/launch-brave-poc.mjs`.
-3. Commit the source change, the ZIP and the pin together. `npm run check:zip` passes again once they match.
+2. Run `npm run check:zip`. The command shows the new hash.
+3. Copy the hash into `EXPECTED_RELEASE_ZIP_SHA256` in `scripts/launch-brave-poc.mjs`.
+4. Commit the source change, the ZIP and the hash together.
 
 ### Continuous integration
 
-GitHub Actions ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) runs on every push to `main` and every pull request:
+GitHub Actions runs on each push to `main` and on each pull request. It runs these checks:
 
-- `npm test` on Node 24 and 26;
-- the strict release gate (`npm run audit:release`);
-- `npm run check:zip`;
-- `npm run test:browser` in headless Chrome for Testing.
+- `npm test` on Node 24 and Node 26
+- `npm run audit:release`
+- `npm run check:zip`
+- `npm run test:browser` in Chrome for Testing. GitHub runners do not have Brave.
 
-## Scripts & Publishing Workflow
+## More information
 
-- `npm test` — Run all unit, security, multilingual, and 10k-scale performance regression tests.
-- `npm run test:browser` — Load the unpacked extension into headless Brave and check what unit tests cannot: the popup and Settings load under the real extension CSP without errors, Web Locks and session storage are shared between pages and the service worker (and a closed page releases its locks), bookmark move/index behaviour matches what Undo relies on, and the real popup can Organize and Undo against a local page (keeping a folder you renamed or moved). Also checks rendered-only page extraction, the 500-site cap in real storage, keyboard focus near the pinned Save row, and the 12 px type floor. Uses a throwaway profile.
-- `npm run check:zip` — Check that the committed release ZIP holds exactly `manifest.json`, `icons/` and `src/`, byte for byte, and that its SHA-256 matches the demo kit's pin.
-- `npm run bench` — Time the built-in suggestion pipeline cold (a fresh process per run, like each popup open) on synthetic 2,000 / 10,000 / 30,000-bookmark libraries. Add `--runs N` or `--sizes 5000,20000` to change it.
-- `npm run audit` — Run the draft pre-publish audit (warns on remaining contact/URL placeholders).
-- `npm run audit:release` — Run the strict release gate (fails non-zero if any placeholders remain).
-- `npm run package` — Run tests + draft audit and build `dist/bookmark-pilot-v1.0.0.zip`.
-- `npm run package:release` — Run tests + strict release gate and build `dist/bookmark-pilot-v1.0.0.zip`.
-- `npm run icons` / `npm run assets` — Regenerate PNG icons, and the 1280×800 / 440×280 store graphics by running the real popup and Settings pages in headless Brave with sample data.
-
-See [`CHROMEWEBSTORE.md`](./CHROMEWEBSTORE.md) and [`PRIVACY.md`](./PRIVACY.md) / [`docs/privacy.html`](./docs/privacy.html).
+- [`CHROMEWEBSTORE.md`](./CHROMEWEBSTORE.md): the data for the store page
+- [`PRIVACY.md`](./PRIVACY.md) and [`docs/privacy.html`](./docs/privacy.html): the privacy policy
+- [`review/2026-11-30/REVIEW.md`](./review/2026-11-30/REVIEW.md): the code review and its fixes
