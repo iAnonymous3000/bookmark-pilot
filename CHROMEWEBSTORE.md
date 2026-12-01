@@ -41,7 +41,7 @@ PERMISSIONS
 • Optional loopback access — Requested only if you choose to test or enable a local model server in Settings so the extension can reach your chosen localhost or 127.0.0.1 server. The browser grants this for every port on that host; Bookmark Pilot only contacts the server URL you configure.
 
 SUPPORT
-Questions, bug reports, or feature suggestions: [REPLACE WITH SUPPORT EMAIL OR GITHUB ISSUES URL]
+Questions, bug reports, or feature suggestions: https://github.com/iAnonymous3000/bookmark-pilot/issues
 
 Version 1.0.0 — Initial release with built-in multilingual folder ranking, exact-URL editing, one-click clean titles, selectable loose-bookmark clustering, live folder filtering, Private window isolation, and optional loopback model server refinement.
 
@@ -111,7 +111,7 @@ Screenshots 1–3 are produced by `npm run assets`, which runs the shipped `popu
 ## Privacy Policy
 
 **Privacy Policy URL** [REQUIRED]
-`https://<your-github-username>.github.io/<your-repo>/privacy.html` *(host `docs/privacy.html` via GitHub Pages or your website before submitting, confirm HTTP 200, and link Limited Use disclosure from your homepage)*
+`https://ianonymous3000.github.io/bookmark-pilot/privacy.html` *(served by GitHub Pages from `docs/` on `main`; confirm it returns HTTP 200 before submitting)*
 
 ## Distribution
 
@@ -121,22 +121,22 @@ Screenshots 1–3 are produced by `npm run assets`, which runs the shipped `popu
 ## Developer Info
 
 **Publisher Name** [REQUIRED]
-`[REPLACE WITH YOUR PUBLISHER NAME]`
+`iAnonymous3000`
 
 **Contact Email** [REQUIRED]
-`[REPLACE WITH YOUR MONITORED EMAIL]`
+Set and verified in the Chrome Web Store developer dashboard (deliberately not recorded in this repo)
 
 **Support URL / Email** [RECOMMENDED]
-`[REPLACE WITH YOUR GITHUB ISSUES URL OR SUPPORT EMAIL]`
+`https://github.com/iAnonymous3000/bookmark-pilot/issues`
 
 **Homepage URL** [RECOMMENDED]
-`[REPLACE WITH YOUR REPO OR WEBSITE URL]`
+`https://github.com/iAnonymous3000/bookmark-pilot`
 
 ## Version History
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.0.0 | 2026-11-30 | Initial production candidate: built-in multilingual ranking, exact-URL editing, selectable loose-bookmark clustering with lock-owned Undo recovery, Private window isolation, loopback-only optional local model server with redirect/cloud-model blocking, URI redaction, and synthetic verification. | Draft — fill placeholders & host privacy URL before submission |
+| 1.0.0 | 2026-11-30 | Initial production candidate: built-in multilingual ranking, exact-URL editing, selectable loose-bookmark clustering with lock-owned Undo recovery, Private window isolation, loopback-only optional local model server with redirect/cloud-model blocking, URI redaction, and synthetic verification. | Ready to submit — listing fields filled; privacy policy hosted on GitHub Pages |
 
 ## Review Notes
 

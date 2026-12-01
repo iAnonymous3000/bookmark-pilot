@@ -53,4 +53,4 @@ If Bookmark Pilot’s data practices ever change, this privacy policy will be up
 
 ## 9. Contact
 
-For privacy questions or support, contact: **[REPLACE WITH YOUR CONTACT EMAIL OR SUPPORT URL]**.
+For privacy questions or support, open an issue at [github.com/iAnonymous3000/bookmark-pilot/issues](https://github.com/iAnonymous3000/bookmark-pilot/issues). Issues are public, so please don’t include personal details or bookmark contents.
