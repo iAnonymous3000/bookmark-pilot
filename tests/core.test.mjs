@@ -969,6 +969,9 @@ test('Audit-4/5 P1-2 & P1-3: same-URL concurrent ops, live op-lock protection, r
     let releaseOwner;
     const ownerPaused = new Promise((r) => { releaseOwner = r; });
     let aliveWhilePaused = false;
+    // Signalled once the paused owner has checked liveness (a fixed sleep was flaky under CPU load).
+    let markChecked;
+    const aliveChecked = new Promise((r) => { markChecked = r; });
 
     const ownerPromise = withOperationLock(opLive, async () => {
       await writeClusterOperation(opLive, {
@@ -980,10 +983,11 @@ test('Audit-4/5 P1-2 & P1-3: same-URL concurrent ops, live op-lock protection, r
         items: [{ opId: opLive, id: 'b9', urlHash: 'u9', originalParentId: '1', destFolderId: 'f2', status: 'pending' }]
       }, { throwOnError: true, expectedRev: null });
       aliveWhilePaused = await isOperationAlive(opLive);
+      markChecked();
       await ownerPaused;
     });
 
-    await new Promise((r) => setTimeout(r, 20));
+    await aliveChecked;
     assert.equal(aliveWhilePaused, true, 'Live paused organizer must report alive so other windows never prune its pending entry');
     releaseOwner();
     await ownerPromise;

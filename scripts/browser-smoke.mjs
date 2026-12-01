@@ -9,6 +9,13 @@
  *   3. chrome.storage.session written by a page is visible to the service worker.
  *   4. chrome.bookmarks index semantics match what Undo relies on: moving without an index appends,
  *      and moving back with the recorded index restores the exact position.
+ *   5. The page extractor reads only rendered text: hidden, collapsed, transparent and clipped text
+ *      never reaches the page summary (and so never the optional local-model prompt).
+ *   6. The 500-site habit cap evicts the least recently used site in REAL browser storage, which
+ *      returns keys sorted (insertion-order fakes hid this bug).
+ *   7. At the 400x600 popup size, Save is visible and unobstructed, and keyboard focus never hides
+ *      behind the pinned Save row while tabbing through a long checklist (WCAG 2.4.11).
+ *   8. No rendered text in Settings (with setup help open) is smaller than 12 px.
  *
  * Usage: node scripts/browser-smoke.mjs   (BRAVE_BIN or CHROME_BIN to choose the browser)
  * Uses a throwaway profile; your own browser profile is never touched.
@@ -19,6 +26,20 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
+
+// Check 5 fixture: one visible heading and paragraph; everything else is hidden in a different way.
+const EXTRACTOR_FIXTURE = `
+<main>
+  <h1>Visible Heading Alpha</h1>
+  <section style="display:none"><h2>Archived Secret Heading</h2>
+    <p>Archived secret paragraph that is plenty long enough to count as a snippet chunk.</p></section>
+  <details><summary>More</summary><h2>Collapsed Secret Heading</h2>
+    <p>Collapsed secret paragraph that is plenty long enough to count as a snippet chunk.</p></details>
+  <div style="visibility:hidden"><h2>Invisible Secret Heading</h2></div>
+  <div style="opacity:0"><p>Transparent secret paragraph that is plenty long enough to count here.</p></div>
+  <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Clipped Secret Heading</h2>
+  <p>Visible paragraph text that is clearly long enough to be part of the page snippet.</p>
+</main>`;
 // Branded Google Chrome 137+ ignores --load-extension, so Brave and Chromium come first.
 // Chrome for Testing (used in CI) still honours it; point CHROME_BIN at it.
 const BROWSER_CANDIDATES = [
@@ -115,6 +136,10 @@ async function check(name, fn) {
     console.log(`  ✗ ${name}\n      ${err.message}`);
   }
 }
+
+// Layout and type checks must not run before the page's CSS has loaded (they would measure an
+// unstyled page); module scripts can finish initializing first.
+const STYLES_READY = "document.readyState === 'complete' && [...document.querySelectorAll('link[rel=stylesheet]')].every((l) => l.sheet)";
 
 async function openExtensionPage(cdp, url) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
@@ -261,6 +286,111 @@ async function main() {
       if (order.afterMove !== 'AC|BD') throw new Error(`after Organize: ${order.afterMove}`);
       if (order.afterUndo !== 'ABCD') throw new Error(`after Undo: ${order.afterUndo}`);
       if (order.appended !== 'BCDA') throw new Error(`append without index: ${order.appended}`);
+    });
+
+    // 5. Rendered text only (external pre-ship review, P1).
+    await check('Page extractor skips hidden, collapsed, transparent and clipped text', async () => {
+      const page = await openExtensionPage(cdp, `${base}/src/options/options.html`);
+      await waitFor(() => cdp.evaluate(page.sessionId, 'document.readyState === "complete"'), 'page ready');
+      const out = await cdp.evaluate(page.sessionId, `(async () => {
+        const { extractPageSignalsInTab } = await import(chrome.runtime.getURL('src/core/page-extractor.js'));
+        document.body.innerHTML = ${JSON.stringify(EXTRACTOR_FIXTURE)};
+        const s = extractPageSignalsInTab();
+        return { headings: s.headings, snippet: s.snippet };
+      })()`);
+      await cdp.send('Target.closeTarget', { targetId: page.targetId });
+      if (JSON.stringify(out.headings) !== JSON.stringify(['Visible Heading Alpha'])) {
+        throw new Error(`headings: ${JSON.stringify(out.headings)}`);
+      }
+      if (/secret/i.test(out.snippet) || !/Visible paragraph/.test(out.snippet)) throw new Error(`snippet: ${out.snippet}`);
+    });
+
+    // 6. LRU in real storage (external pre-ship review, P2).
+    await check('500-site habit cap evicts the least recently used site in real browser storage', async () => {
+      const page = await openExtensionPage(cdp, `${base}/src/options/options.html`);
+      await waitFor(() => cdp.evaluate(page.sessionId, 'document.readyState === "complete"'), 'page ready');
+      const out = await cdp.evaluate(page.sessionId, `(async () => {
+        const s = await import(chrome.runtime.getURL('src/core/settings.js'));
+        await s.clearLocalLearningData();
+        const site = (i) => 'site' + String(i).padStart(3, '0') + '.test';
+        for (let i = 0; i < 500; i++) await s.recordFeedbackBoost(site(i), '10');
+        await s.recordFeedbackBoost(site(0), '10');
+        await s.recordFeedbackBoost('site500.test', '10');
+        const b = await s.loadFeedbackBoosts();
+        const res = { count: Object.keys(b).length, kept: b[site(0)]?.['10'] ?? null, evicted: !(site(1) in b), added: Boolean(b['site500.test']) };
+        await s.clearLocalLearningData();
+        return res;
+      })()`);
+      await cdp.send('Target.closeTarget', { targetId: page.targetId });
+      if (out.count !== 500 || out.kept !== 2 || !out.evicted || !out.added) throw new Error(JSON.stringify(out));
+    });
+
+    // 7. Save visible, and focus never hidden behind the pinned Save row (external pre-ship review, P2).
+    await check('Popup at 400x600: Save visible; Tab focus never hidden behind the pinned Save row', async () => {
+      const popup = await openExtensionPage(cdp, `${base}/src/popup/popup.html`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 400, height: 600, deviceScaleFactor: 1, mobile: false }, popup.sessionId);
+      await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }, popup.sessionId);
+      await waitFor(() => cdp.evaluate(popup.sessionId, 'document.getElementById("engine-meta").textContent !== "Analyzing…"'), 'popup init');
+      await waitFor(() => cdp.evaluate(popup.sessionId, STYLES_READY), 'popup styles');
+      const save = await cdp.evaluate(popup.sessionId, `(() => {
+        const b = document.getElementById('save-btn');
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { rendered: b.checkVisibility() && r.width > 0 && r.height > 0, inView: r.top >= 0 && r.bottom <= innerHeight, hit: Boolean(hit && b.contains(hit)) };
+      })()`);
+      if (!save.rendered || !save.inView || !save.hit) throw new Error(`Save button: ${JSON.stringify(save)}`);
+      // A long checklist (like the Passkeys demo) so the body scrolls under the pinned row.
+      await cdp.evaluate(popup.sessionId, `(() => {
+        document.getElementById('cluster-card').hidden = false;
+        document.getElementById('cluster-name-row').hidden = false;
+        document.getElementById('cluster-items-list').innerHTML = Array.from({ length: 8 }, (_, i) =>
+          '<div class="cluster-item-row"><input type="checkbox" id="smoke-c' + i + '"><label for="smoke-c' + i + '">Loose bookmark ' + (i + 1) + '</label></div>').join('');
+        document.getElementById('cluster-apply-btn').textContent = 'Move 8 into a new folder';
+        document.getElementById('new-folder-panel').hidden = false;
+        document.activeElement?.blur();
+        document.querySelector('.popup-main').scrollTop = 0;
+        return true;
+      })()`);
+      const hidden = [];
+      for (let i = 0; i < 40; i++) {
+        for (const type of ['keyDown', 'keyUp']) {
+          await cdp.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }, popup.sessionId);
+        }
+        const covered = await cdp.evaluate(popup.sessionId, `(() => {
+          const a = document.activeElement;
+          if (!a || a === document.body) return '';
+          const r = a.getBoundingClientRect();
+          if (!r.width || !r.height) return '';
+          const owns = (p) => p && (a === p || a.contains(p) || [...(a.labels || [])].some((l) => l.contains(p)));
+          const pts = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.8]].map(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y));
+          return pts.some(owns) ? '' : (a.id || a.className || a.tagName) + '@' + Math.round(r.top) + 'px';
+        })()`);
+        if (covered) hidden.push(covered);
+      }
+      await cdp.send('Target.closeTarget', { targetId: popup.targetId });
+      if (hidden.length) throw new Error(`focused but entirely hidden: ${[...new Set(hidden)].join(', ')}`);
+    });
+
+    // 8. 12 px type floor in Settings, including inline code inside 12 px hints (external review, P2).
+    await check('Settings text is never smaller than 12 px (setup help open)', async () => {
+      const page = await openExtensionPage(cdp, `${base}/src/options/options.html`);
+      await waitFor(() => cdp.evaluate(page.sessionId, '!document.getElementById("save-settings-btn").disabled'), 'Settings init');
+      await waitFor(() => cdp.evaluate(page.sessionId, STYLES_READY), 'Settings styles');
+      const small = await cdp.evaluate(page.sessionId, `(() => {
+        document.querySelectorAll('details').forEach((d) => { d.open = true; });
+        const out = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const text = walker.currentNode.nodeValue.trim();
+          const el = walker.currentNode.parentElement;
+          if (!text || !el || !el.checkVisibility()) continue;
+          const size = parseFloat(getComputedStyle(el).fontSize);
+          if (size < 12) out.push(size.toFixed(1) + 'px "' + text.slice(0, 24) + '"');
+        }
+        return out;
+      })()`);
+      await cdp.send('Target.closeTarget', { targetId: page.targetId });
+      if (small.length) throw new Error(`below 12 px: ${small.slice(0, 5).join('; ')}`);
     });
   } finally {
     if (cdp) {

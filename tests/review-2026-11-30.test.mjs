@@ -14,7 +14,9 @@ import { flattenBookmarkTree, stripFragmentDirective } from '../src/core/bookmar
 import { detectLooseCluster, rankFoldersLocally, suggestLocalNewFolder } from '../src/core/ranker.js';
 import { getActivePageSignals } from '../src/core/page-extractor.js';
 import { STORAGE_KEYS } from '../src/core/settings.js';
+import { claimClusterOperationsForUndo } from '../src/core/session-store.js';
 import { createBookmarkModel, openPopup, waitFor } from './helpers/popup-harness.mjs';
+import { createStorageArea } from './helpers/storage-fake.mjs';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -317,34 +319,63 @@ test('Review #10: Undo right after Organize in a normal window works in the same
 // ---------------------------------------------------------------------------------------------
 // Findings 11 and 13
 // ---------------------------------------------------------------------------------------------
-test('Review #11: the 500-site habit cap evicts the least recently used site', async () => {
-  const { recordFeedbackBoost, loadFeedbackBoosts } = await import('../src/core/settings.js');
+// Real browser storage returns keys sorted (the pre-ship review reproduced the eviction bug in Brave), so these
+// tests use the sorted-key fake; with an insertion-order fake the old code wrongly passed.
+async function withRealisticLocalStorage(fn) {
   const prevChrome = globalThis.chrome;
   const store = {};
-  globalThis.chrome = {
-    storage: {
-      local: {
-        async get(key) {
-          const keys = [].concat(key);
-          return Object.fromEntries(keys.map((k) => [k, store[k] === undefined ? undefined : structuredClone(store[k])]));
-        },
-        async set(obj) { for (const [k, v] of Object.entries(obj)) store[k] = structuredClone(v); }
-      }
-    }
-  };
+  globalThis.chrome = { storage: { local: createStorageArea(store) } };
   try {
-    for (let i = 0; i < 500; i++) await recordFeedbackBoost(`site${i}.test`, '10');
-    await recordFeedbackBoost('site0.test', '10'); // site0 used again: now most recent
-    await recordFeedbackBoost('site500.test', '10'); // 501st site forces one eviction
-    const boosts = await loadFeedbackBoosts();
-    assert.equal(Object.keys(boosts).length, 500);
-    assert.ok(boosts['site0.test'], 'recently used site must survive');
-    assert.equal(boosts['site0.test']['10'], 2);
-    assert.equal(boosts['site1.test'], undefined, 'least recently used site is evicted');
-    assert.ok(boosts['site500.test']);
+    return await fn(store);
   } finally {
     globalThis.chrome = prevChrome;
   }
+}
+
+test('Review #11 (pre-ship P2): the 500-site habit cap evicts the least recently used site in real storage', async () => {
+  const { recordFeedbackBoost, loadFeedbackBoosts } = await import('../src/core/settings.js');
+  await withRealisticLocalStorage(async (store) => {
+    // Zero-padded so the sorted key order equals creation order: site000 sorts first.
+    const site = (i) => `site${String(i).padStart(3, '0')}.test`;
+    for (let i = 0; i < 500; i++) await recordFeedbackBoost(site(i), '10');
+    await recordFeedbackBoost(site(0), '10'); // site000 used again: now the most recent
+    await recordFeedbackBoost('site500.test', '10'); // 501st site forces one eviction
+    const boosts = await loadFeedbackBoosts();
+    assert.equal(Object.keys(boosts).length, 500);
+    assert.equal(boosts[site(0)]?.['10'], 2, 'recently used site must survive, even though its key sorts first');
+    assert.equal(boosts[site(1)], undefined, 'least recently used site is evicted');
+    assert.ok(boosts['site500.test']);
+    // Recency is a per-site counter, never a time.
+    const recency = store[STORAGE_KEYS.FEEDBACK_RECENCY];
+    assert.equal(Object.keys(recency.hosts).length, 500, 'recency stays in step with the kept sites');
+    assert.ok(Object.values(recency.hosts).every((n) => Number.isInteger(n) && n <= 502));
+  });
+});
+
+test('Pre-ship P2: sites saved before recency was recorded are evicted first, alphabetically', async () => {
+  const { recordFeedbackBoost, loadFeedbackBoosts } = await import('../src/core/settings.js');
+  await withRealisticLocalStorage(async (store) => {
+    const legacy = {};
+    for (let i = 0; i < 500; i++) legacy[`old${String(i).padStart(3, '0')}.test`] = { 10: 1 };
+    store[STORAGE_KEYS.FEEDBACK_BOOSTS] = legacy; // older version: no recency map at all
+    await recordFeedbackBoost('new.test', '10');
+    const boosts = await loadFeedbackBoosts();
+    assert.equal(Object.keys(boosts).length, 500);
+    assert.ok(boosts['new.test'], 'the site just used is never the one evicted');
+    assert.equal(boosts['old000.test'], undefined, 'oldest by the defined fallback (alphabetical) goes first');
+    assert.ok(boosts['old499.test']);
+  });
+});
+
+test('Pre-ship P2: clearing learning data also clears the recency counters', async () => {
+  const { recordFeedbackBoost, clearLocalLearningData } = await import('../src/core/settings.js');
+  await withRealisticLocalStorage(async (store) => {
+    await recordFeedbackBoost('a.test', '10');
+    assert.ok(store[STORAGE_KEYS.FEEDBACK_RECENCY]);
+    await clearLocalLearningData();
+    assert.equal(store[STORAGE_KEYS.FEEDBACK_RECENCY], undefined);
+    assert.deepEqual(store[STORAGE_KEYS.FEEDBACK_BOOSTS], {});
+  });
 });
 
 test('Review #13: header pill says "Built-in + model" once local-model results are shown', async () => {
@@ -594,5 +625,176 @@ test('Review #14: the drift guard also protects file:// pages whose URL becomes 
     assert.equal(model.log.filter((e) => e.op === 'create').length, 0);
   } finally {
     popup.restoreGlobals();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Independent pre-ship review (2026-11-30): Undo must never delete what the user changed afterwards,
+// and an Undo interrupted after its last restore must still finish its cleanup.
+// ---------------------------------------------------------------------------------------------
+async function organizeEspresso(model, session, tabState, folderName = 'Coffee Gear') {
+  const popup = await openPopup({ model, session, tabState, domSignals: ESPRESSO_SIGNALS });
+  try {
+    await popup.loaded;
+    const nameInput = popup.el('cluster-name-input');
+    nameInput.value = folderName;
+    await nameInput.dispatch({ type: 'input' });
+    await popup.el('cluster-select-all-btn').click();
+    await popup.el('cluster-apply-btn').click();
+    await waitFor(() => /Saved this page and moved 3 bookmarks/.test(popup.el('status-banner').textContent), {
+      label: 'organize done'
+    });
+  } finally {
+    popup.restoreGlobals();
+  }
+  return { folder: model.findByTitle(folderName), page: model.findByUrl(ESPRESSO_PAGE.url) };
+}
+
+test('Pre-ship P1: Undo keeps the created bookmark and folder after the user renamed and moved them', async () => {
+  const model = espressoModel();
+  const session = {};
+  const tabState = { current: { id: 21, url: ESPRESSO_PAGE.url, title: ESPRESSO_PAGE.title, incognito: false } };
+  const { folder, page } = await organizeEspresso(model, session, tabState);
+  assert.ok(folder && page);
+
+  // The journal can recognise later edits: title hashes and the folder's parent, never the titles.
+  const [op] = Object.values(session[STORAGE_KEYS.CLUSTER_UNDO]);
+  assert.equal(op.createdFolderParentId, '1');
+  assert.equal(op.createdFolderTitleHash, await sha32('title:Coffee Gear'));
+  assert.equal(op.createdPageTitleHash, await sha32(`title:${ESPRESSO_PAGE.title}`));
+  assert.doesNotMatch(JSON.stringify(session), /Coffee Gear|DF64/, 'journal must not store titles');
+
+  // Edits made elsewhere (e.g. the bookmark manager) after Organize, as in the pre-ship review's Brave run.
+  await model.api.update(page.id, { title: 'My grinder notes' });
+  await model.api.update(folder.id, { title: 'Grinders' });
+  await model.api.move(folder.id, { parentId: '2' });
+
+  const popup = await openPopup({ model, session, tabState, domSignals: ESPRESSO_SIGNALS });
+  try {
+    await popup.loaded;
+    await popup.el('cluster-undo-btn').click();
+    await waitFor(() => /original positions/.test(popup.el('status-banner').textContent), { label: 'undo' });
+    assert.deepEqual(model.childTitles('1'), ORIGINAL_BAR, 'loose links still go back exactly');
+    assert.ok(model.nodes.get(folder.id), 'renamed and moved folder is kept');
+    assert.equal(model.nodes.get(folder.id).title, 'Grinders');
+    assert.ok(model.nodes.get(page.id), 'renamed bookmark is kept');
+    assert.deepEqual(model.childTitles(folder.id), ['My grinder notes']);
+    assert.match(popup.el('status-banner').textContent, /kept the new folder or bookmark you changed/);
+  } finally {
+    popup.restoreGlobals();
+  }
+});
+
+test('Pre-ship P1: Undo removes the unchanged bookmark but keeps a folder that was only moved', async () => {
+  const model = espressoModel();
+  const session = {};
+  const tabState = { current: { id: 22, url: ESPRESSO_PAGE.url, title: ESPRESSO_PAGE.title, incognito: false } };
+  const { folder, page } = await organizeEspresso(model, session, tabState);
+  await model.api.move(folder.id, { parentId: '2' });
+
+  const popup = await openPopup({ model, session, tabState, domSignals: ESPRESSO_SIGNALS });
+  try {
+    await popup.loaded;
+    await popup.el('cluster-undo-btn').click();
+    await waitFor(() => /original positions/.test(popup.el('status-banner').textContent), { label: 'undo' });
+    assert.equal(model.nodes.get(page.id), undefined, 'unchanged page bookmark is removed');
+    assert.ok(model.nodes.get(folder.id), 'moved folder is kept even though it is now empty');
+    assert.deepEqual(model.childTitles('2'), ['Coffee Gear']);
+  } finally {
+    popup.restoreGlobals();
+  }
+});
+
+/**
+ * Simulates a dialog that claimed Undo (through the real session-store claim, exactly as Undo does)
+ * and put every loose link back, then closed before cleanup.
+ */
+async function interruptUndoAfterRestores(model, session, { claimed }) {
+  const journal = session[STORAGE_KEYS.CLUSTER_UNDO];
+  const [opId] = Object.keys(journal);
+  const op = journal[opId];
+  if (claimed) {
+    const prevChrome = globalThis.chrome;
+    globalThis.chrome = { storage: { session: createStorageArea(session) } };
+    try {
+      const { claimed: ops } = await claimClusterOperationsForUndo([{ opId, expectedRev: op.rev }]);
+      assert.equal(ops.length, 1, 'the real claim must succeed');
+    } finally {
+      globalThis.chrome = prevChrome;
+    }
+    assert.equal(session[STORAGE_KEYS.CLUSTER_UNDO][opId].undoing, true);
+  }
+  for (const item of [...op.items].sort((a, b) => a.originalIndex - b.originalIndex)) {
+    await model.api.move(item.id, { parentId: item.originalParentId, index: item.originalIndex });
+  }
+}
+
+test('Pre-ship P2: reopening finishes an Undo that closed after its last restore', async () => {
+  const model = espressoModel();
+  const session = {};
+  const tabState = { current: { id: 23, url: ESPRESSO_PAGE.url, title: ESPRESSO_PAGE.title, incognito: false } };
+  const { folder, page } = await organizeEspresso(model, session, tabState);
+  await interruptUndoAfterRestores(model, session, { claimed: true });
+  assert.deepEqual(model.childTitles('1'), [...ORIGINAL_BAR, 'Coffee Gear'], 'links back, cleanup still pending');
+
+  const popup = await openPopup({ model, session, tabState, domSignals: ESPRESSO_SIGNALS });
+  try {
+    await popup.loaded;
+    await waitFor(() => /Finished an Undo that was interrupted/.test(popup.el('status-banner').textContent), {
+      label: 'resumed cleanup'
+    });
+    assert.equal(model.nodes.get(folder.id), undefined, 'created folder removed');
+    assert.equal(model.nodes.get(page.id), undefined, 'created page bookmark removed');
+    assert.deepEqual(model.childTitles('1'), ORIGINAL_BAR);
+    assert.equal(Object.keys(session[STORAGE_KEYS.CLUSTER_UNDO] || {}).length, 0, 'journal entry retired');
+    assert.match(popup.el('status-banner').textContent, /removed the new folder “Coffee Gear” and removed this page’s new bookmark/);
+    assert.equal(popup.el('bookmark-state-pill').textContent, 'Built-in', 'dialog reloaded: page no longer bookmarked');
+  } finally {
+    popup.restoreGlobals();
+  }
+});
+
+test('Pre-ship P2: without an Undo claim, reopening never deletes what Organize created', async () => {
+  const model = espressoModel();
+  const session = {};
+  const tabState = { current: { id: 24, url: ESPRESSO_PAGE.url, title: ESPRESSO_PAGE.title, incognito: false } };
+  const { folder, page } = await organizeEspresso(model, session, tabState);
+  // The user moved the links back by hand (no Undo click): that is not a request to delete anything.
+  await interruptUndoAfterRestores(model, session, { claimed: false });
+
+  const popup = await openPopup({ model, session, tabState, domSignals: ESPRESSO_SIGNALS });
+  try {
+    await popup.loaded;
+    assert.ok(model.nodes.get(folder.id), 'folder kept');
+    assert.ok(model.nodes.get(page.id), 'page bookmark kept');
+    assert.doesNotMatch(popup.el('status-banner').textContent, /Finished an Undo/);
+  } finally {
+    popup.restoreGlobals();
+  }
+});
+
+test('Pre-ship P2: local addresses and fragment-only paths are scrubbed; ordinary prose is kept', async () => {
+  const { redactTextForLlm } = await import('../src/core/local-llm.js');
+  const scrubbed = {
+    'Jump to /topic#section now': 'Jump to [redacted-path] now',
+    'Open localhost:8080/notes?tag=local now': 'Open [local-address] now',
+    'Visit 127.0.0.1/notes?tag=local please': 'Visit [local-address] please',
+    'Server at localhost:44123 is up': 'Server at [local-address] is up',
+    'Try 192.168.1.20:3000/admin?k=v': 'Try [local-address]',
+    'Use [::1]:8080/x?y=1 here': 'Use [local-address] here',
+    '(localhost:11434).': '([local-address]).'
+  };
+  for (const [input, expected] of Object.entries(scrubbed)) {
+    assert.equal(redactTextForLlm(input, 200), expected, input);
+  }
+  for (const prose of [
+    'runs on localhost and 10.0.0.1 alone',
+    'Python 3.12/3.13 and owner/repo stay',
+    'Version 1.2.3.4 and 2.0.1',
+    'C# and F# stay, #hashtag too',
+    'Ratio 1/2 and 24/7 stay',
+    'a [link] and [1] stay'
+  ]) {
+    assert.equal(redactTextForLlm(prose, 200), prose, prose);
   }
 });

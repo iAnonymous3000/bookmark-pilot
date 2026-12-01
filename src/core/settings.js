@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   SETTINGS: 'bp_settings_v1',
   LAST_FOLDER_ID: 'bp_last_folder_id',
   FEEDBACK_BOOSTS: 'bp_feedback_boosts_v1',
+  // Use order of the sites above: an increasing counter per site (never a time), for the 500-site cap.
+  FEEDBACK_RECENCY: 'bp_feedback_recency_v1',
   LEARNING_GEN: 'bp_learning_gen_v1',
   REVIEW_HANDLES: 'bp_review_handles_v1',
   CLUSTER_UNDO: 'bp_cluster_undo_v1'
@@ -319,6 +321,43 @@ function sanitizeBoostsMap(raw) {
   return out;
 }
 
+const MAX_FEEDBACK_SITES = 500;
+
+/** { seq, hosts: { [host]: n } } where a larger n means more recently used. */
+function sanitizeRecency(raw) {
+  const out = { seq: 0, hosts: {} };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const seq = Number(raw.seq);
+  out.seq = Number.isSafeInteger(seq) && seq > 0 ? seq : 0;
+  if (raw.hosts && typeof raw.hosts === 'object' && !Array.isArray(raw.hosts)) {
+    for (const [host, n] of Object.entries(raw.hosts)) {
+      const v = Number(n);
+      if (!host || FORBIDDEN_OBJECT_KEYS.has(host) || !Number.isSafeInteger(v) || v <= 0) continue;
+      out.hosts[host] = v;
+      if (v > out.seq) out.seq = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * Least recently used site first. Browser storage returns object keys sorted, not in insertion
+ * order, so recency must be stored explicitly. Sites with no recorded use (saved by older
+ * versions) count as oldest, in alphabetical order.
+ */
+function leastRecentlyUsedHost(hosts, recency) {
+  let victim = null;
+  let victimRank = Infinity;
+  for (const host of hosts) {
+    const rank = recency.hosts[host] || 0;
+    if (rank < victimRank || (rank === victimRank && host < victim)) {
+      victim = host;
+      victimRank = rank;
+    }
+  }
+  return victim;
+}
+
 export async function loadFeedbackBoosts() {
   if (!globalThis.chrome?.storage?.local) return {};
   try {
@@ -347,21 +386,29 @@ export async function recordFeedbackBoost(hostname, folderId, opts = {}) {
       }
       const snap = await chrome.storage.local.get([
         STORAGE_KEYS.FEEDBACK_BOOSTS,
+        STORAGE_KEYS.FEEDBACK_RECENCY,
         STORAGE_KEYS.LEARNING_GEN
       ]);
       const startGen = Number(snap?.[STORAGE_KEYS.LEARNING_GEN] || 0);
       const boosts = sanitizeBoostsMap(snap?.[STORAGE_KEYS.FEEDBACK_BOOSTS]);
+      const recency = sanitizeRecency(snap?.[STORAGE_KEYS.FEEDBACK_RECENCY]);
       const domainMap = Object.hasOwn(boosts, key) ? { ...boosts[key] } : {};
       domainMap[fid] = Math.min((domainMap[fid] || 0) + 1, 20);
-      // Re-insert so key order is least- to most-recently used; reassigning an existing key
-      // would keep its first-insertion slot and make the cap evict sites still in daily use.
-      delete boosts[key];
       boosts[key] = domainMap;
+      recency.seq += 1;
+      recency.hosts[key] = recency.seq;
 
-      const keys = Object.keys(boosts);
-      while (keys.length > 500) {
-        const oldest = keys.shift();
-        if (oldest) delete boosts[oldest];
+      // Over the cap, evict the least recently used sites (never the one just used).
+      let hosts = Object.keys(boosts);
+      while (hosts.length > MAX_FEEDBACK_SITES) {
+        const victim = leastRecentlyUsedHost(hosts.filter((h) => h !== key), recency);
+        if (!victim) break;
+        delete boosts[victim];
+        hosts = Object.keys(boosts);
+      }
+      // Keep the recency map in step with the sites that remain.
+      for (const host of Object.keys(recency.hosts)) {
+        if (!Object.hasOwn(boosts, host)) delete recency.hosts[host];
       }
 
       const check = await chrome.storage.local.get(STORAGE_KEYS.LEARNING_GEN);
@@ -369,7 +416,10 @@ export async function recordFeedbackBoost(hostname, folderId, opts = {}) {
         return;
       }
 
-      await chrome.storage.local.set({ [STORAGE_KEYS.FEEDBACK_BOOSTS]: boosts });
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.FEEDBACK_BOOSTS]: boosts,
+        [STORAGE_KEYS.FEEDBACK_RECENCY]: recency
+      });
     } catch {
       // Best-effort only
     }
@@ -401,7 +451,7 @@ export async function clearLocalLearningData() {
       [STORAGE_KEYS.LEARNING_GEN]: nextGen,
       [STORAGE_KEYS.FEEDBACK_BOOSTS]: {}
     });
-    await chrome.storage.local.remove(STORAGE_KEYS.LAST_FOLDER_ID);
+    await chrome.storage.local.remove([STORAGE_KEYS.LAST_FOLDER_ID, STORAGE_KEYS.FEEDBACK_RECENCY]);
   });
 }
 

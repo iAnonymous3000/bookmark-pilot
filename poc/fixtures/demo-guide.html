@@ -35,17 +35,21 @@
         <a class="btn" id="link-rust-hash" href="/rust-axum#middleware">Open #middleware Route</a>
       </div>
       <div class="card">
-        <h2><span class="num">2</span> Emoji Folder (“🔥”) + Optional On-Device Ollama</h2>
-        <p>Matches <strong>🔥</strong> #1 offline by bookmark content, and optionally refines via user-approved loopback Ollama (with opt-in extended context to see folder sample titles).</p>
+        <h2><span class="num">2</span> Emoji Folder (“🔥”)</h2>
+        <p>Matches <strong>🔥</strong> #1 offline by the bookmarks inside it, even though the folder name says nothing about coffee.</p>
         <a class="btn" href="/espresso-guide">Open Espresso Fixture</a>
       </div>
       <div class="card">
-        <h2><span class="num">3</span> Opt-In Loose Bookmark Clustering + Session Undo</h2>
-        <p>Detects 3 loose WebAuthn/Passkeys bookmarks on the Bookmarks Bar, organizes them into one folder, and supports reopening in this session to undo the 3 moves.</p>
+        <h2><span class="num">3</span> Opt-In Loose Bookmark Clustering + Undo</h2>
+        <p>Finds 3 loose WebAuthn/Passkeys bookmarks on the Bookmarks Bar and offers an editable folder name (<strong>Passkeys WebAuthn</strong>). Tick them, save the page and move them, then press <strong>Undo organize</strong> right in the dialog: all 3 return to their original spots in the original order, and the new folder and page bookmark are removed. Rename or move the new folder first, and Undo keeps it. The dialog stays open with <strong>Done</strong>; Undo also works for 30 minutes after reopening this page.</p>
         <a class="btn" href="/passkeys-guide">Open Passkeys Fixture</a>
       </div>
       <div class="card">
-        <h2><span class="num">4</span> Private Window Boundary</h2>
+        <h2><span class="num">4</span> Settings + Local Model Consent</h2>
+        <p>Open Settings (gear icon). Choose <strong>Built-in engine + optional local server</strong>, then <strong>Test &amp; verify model</strong>: Brave asks for access to that one loopback host, and the test sends only a synthetic sample. Show the payload disclosure (hostname, title, description and up to 3 rendered headings by default), then <strong>Revoke access</strong>. Optional: with Ollama running, reopen the Espresso fixture to see model-refined suggestions.</p>
+      </div>
+      <div class="card">
+        <h2><span class="num">5</span> Private Window Boundary</h2>
         <p>Open Brave’s extension details, turn ON <strong>Allow in Private</strong>, then <strong>quit Brave and relaunch this same profile without <code>--reset</code></strong> (Brave may temporarily pause an unpacked extension until relaunch). Open a standard Private window (<kbd>⇧</kbd>+<kbd>⌘</kbd>+<kbd>N</kbd>), verify the popup shows <code>Private · In-Memory</code>, and note: <em>Private tabs skip model requests and learning writes. Bookmarks you save stay in Brave.</em></p>
       </div>
     </div>
