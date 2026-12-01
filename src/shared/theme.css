@@ -327,7 +327,7 @@ kbd {
 }
 
 code {
-  font-size: 0.85em;
+  font-size: max(0.75rem, 0.85em); /* never below 12 px, even inside 12 px hint text */
   background-color: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xs);

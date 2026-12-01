@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createStorageArea } from './storage-fake.mjs';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..');
 const POPUP_HTML = fs.readFileSync(path.join(PROJECT_ROOT, 'src/popup/popup.html'), 'utf8');
@@ -274,23 +275,10 @@ export async function openPopup({
       }
     },
     bookmarks: model.api,
+    // Real-storage semantics: JSON copies with sorted keys (see storage-fake.mjs).
     storage: {
-      local: {
-        async get(key) {
-          if (typeof key === 'string') return { [key]: localStore[key] };
-          if (Array.isArray(key)) return Object.fromEntries(key.map((k) => [k, localStore[k]]));
-          return { ...localStore };
-        },
-        async set(obj) { Object.assign(localStore, obj); },
-        async remove(key) { for (const k of [].concat(key)) delete localStore[k]; }
-      },
-      session: {
-        async get(key) {
-          if (sessionDelayMs) await sleep(sessionDelayMs);
-          return typeof key === 'string' ? { [key]: session[key] } : { ...session };
-        },
-        async set(obj) { Object.assign(session, obj); }
-      }
+      local: createStorageArea(localStore),
+      session: createStorageArea(session, { delayMs: sessionDelayMs })
     },
     permissions: { async contains() { return permissionsGranted; } }
   };

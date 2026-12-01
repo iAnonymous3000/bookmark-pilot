@@ -272,6 +272,29 @@ if (fs.existsSync(privacyMdPath) && fs.existsSync(privacyHtmlPath)) {
   }
 }
 
+// Pages site (docs/): every relative link and image resolves, and the home page links to the
+// privacy policy. A broken privacy link once passed this audit.
+{
+  const docsDir = path.join(PROJECT_ROOT, 'docs');
+  const brokenDocLinks = [];
+  for (const file of fs.readdirSync(docsDir).filter((f) => f.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(docsDir, file), 'utf8');
+    for (const m of html.matchAll(/\b(?:href|src)="([^"]*)"/g)) {
+      const target = m[1].split(/[?#]/)[0];
+      if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) continue; // absolute URLs: not checked offline
+      if (!fs.existsSync(path.join(docsDir, target))) brokenDocLinks.push(`${file} -> ${m[1]}`);
+    }
+  }
+  const indexPath = path.join(docsDir, 'index.html');
+  const homeLinksPrivacy =
+    fs.existsSync(indexPath) && /\bhref="privacy\.html"/.test(fs.readFileSync(indexPath, 'utf8'));
+  check(
+    'Pages site links resolve and the home page links to the privacy policy',
+    brokenDocLinks.length === 0 && homeLinksPrivacy,
+    brokenDocLinks.length ? `broken: ${brokenDocLinks.join(', ')}` : 'docs/index.html does not link to privacy.html'
+  );
+}
+
 // Verify store assets dimensions
 const expectedAssets = [
   { file: 'store-assets/screenshot-1-suggestions-1280x800.png', w: 1280, h: 800 },

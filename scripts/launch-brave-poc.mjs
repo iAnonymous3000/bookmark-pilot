@@ -26,13 +26,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { loadSeedData, SEED_PATH, startFixtureServer } from '../poc/fixture-server.mjs';
+import { acquireProfileLock, isPidAlive } from './lib/profile-lock.mjs';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
 const ZIP_PATH = path.join(PROJECT_ROOT, 'dist/bookmark-pilot-v1.0.0.zip');
 const DEFAULT_BRAVE_BIN = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser';
 
 const EXPECTED_RELEASE_ZIP_SHA256 =
-  '070143095f47d18c7a1f0c4d6e8725790ca3cd6c6778f768c35843f33e780300';
+  'c948e12c8dfb9ac218d2b4094d158aa667106ba36e6856342bd4d1f4aa5ca4e0';
 
 const EXPECTED_RUNTIME_FILES = [
   'icons/icon-128.png',
@@ -88,10 +89,6 @@ function sha256File(filePath) {
   return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
 }
 
-function sha256Text(text) {
-  return crypto.createHash('sha256').update(String(text), 'utf8').digest('hex');
-}
-
 function listFilesRel(rootDir) {
   const out = [];
   if (!fs.existsSync(rootDir)) return out;
@@ -107,22 +104,24 @@ function listFilesRel(rootDir) {
   return out;
 }
 
-function isPidAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return err?.code === 'EPERM';
-  }
-}
-
+/**
+ * Resolves symlinks in the deepest EXISTING ancestor and re-appends the missing tail, so a profile
+ * directory gets the same canonical path (and the same launcher lock) before and after it is created.
+ * Example: on macOS os.tmpdir() is /var/folders/... but realpath gives /private/var/folders/...
+ */
 function canonicalProfilePath(targetDir) {
   const resolved = path.resolve(targetDir);
-  try {
-    return fs.realpathSync(resolved);
-  } catch {
-    return resolved;
+  const missingTail = [];
+  let probe = resolved;
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(probe), ...missingTail);
+    } catch {
+      const parent = path.dirname(probe);
+      if (parent === probe) return resolved;
+      missingTail.unshift(path.basename(probe));
+      probe = parent;
+    }
   }
 }
 
@@ -165,79 +164,6 @@ function checkBraveSingletonLock(profileDir) {
   } catch (err) {
     if (err?.code !== 'ENOENT') throw err;
   }
-}
-
-/**
- * Acquires an atomic exclusive lock in os.tmpdir() keyed by canonical profile path.
- * Survives --reset replacement of profileDir and prevents double launches.
- */
-function acquireProfileLock(canonicalDir, port) {
-  const lockPath = path.join(os.tmpdir(), `bp-poc-lock-${sha256Text(canonicalDir).slice(0, 24)}.json`);
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const fd = fs.openSync(lockPath, 'wx', 0o600);
-      try {
-        const body = JSON.stringify({
-          pid: process.pid,
-          profileDir: canonicalDir,
-          port,
-          startedAt: new Date().toISOString()
-        });
-        fs.writeFileSync(fd, body, 'utf8');
-      } finally {
-        fs.closeSync(fd);
-      }
-      let released = false;
-      return {
-        lockPath,
-        updatePort(actualPort) {
-          if (released) return;
-          try {
-            fs.writeFileSync(
-              lockPath,
-              JSON.stringify({
-                pid: process.pid,
-                profileDir: canonicalDir,
-                port: actualPort,
-                startedAt: new Date().toISOString()
-              }),
-              'utf8'
-            );
-          } catch {
-            // non-fatal
-          }
-        },
-        release() {
-          if (released) return;
-          released = true;
-          try {
-            const cur = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-            if (cur?.pid === process.pid) fs.rmSync(lockPath, { force: true });
-          } catch {
-            fs.rmSync(lockPath, { force: true });
-          }
-        }
-      };
-    } catch (err) {
-      if (err?.code !== 'EEXIST') throw err;
-      let existing = null;
-      try {
-        existing = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-      } catch {
-        existing = null;
-      }
-      if (existing && isPidAlive(existing.pid)) {
-        throw new Error(
-          `Bookmark Pilot POC launcher is already running for this profile (PID ${existing.pid}, port ${existing.port}). ` +
-          `Close the running demo first or pass a different --profile directory.`
-        );
-      }
-      // Stale lock from a dead process — remove and retry once
-      fs.rmSync(lockPath, { force: true });
-    }
-  }
-  throw new Error(`Could not acquire exclusive profile lock for ${canonicalDir}`);
 }
 
 /**
@@ -460,6 +386,24 @@ async function waitFor(fn, timeoutMs = 20_000, intervalMs = 120) {
 }
 
 /**
+ * Races `promise` against a `ms` timer that resolves with `timeoutValue`, and always clears the timer once
+ * the race settles, so a losing timer never keeps the process alive (e.g. ~20s after a successful --seed-only).
+ */
+async function raceWithTimeout(promise, ms, timeoutValue = undefined) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, ms, timeoutValue);
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Runs a headless Brave session attached directly to Bookmark Pilot's MV3 service
  * worker (opening zero extra pages), executes `taskFn(cdp, swSessionId, extId)`,
  * sends Browser.close, and WAITS for actual graceful process exit (never sending
@@ -541,16 +485,13 @@ async function runGracefulHeadlessBrave({ braveBin, profileDir, extDir, taskFn }
     cdp?.close();
     if (taskFailed) {
       if (proc.exitCode === null) proc.kill('SIGTERM');
-      await Promise.race([exitPromise, new Promise((r) => setTimeout(r, 4000))]);
+      await raceWithTimeout(exitPromise, 4000);
     } else {
       // Wait for REAL graceful exit (up to 20s) — NEVER cut off bookmark flush with premature SIGTERM!
-      const exitResult = await Promise.race([
-        exitPromise,
-        new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 20_000))
-      ]);
+      const exitResult = await raceWithTimeout(exitPromise, 20_000, { timedOut: true });
       if (exitResult.timedOut) {
         proc.kill('SIGTERM');
-        await Promise.race([exitPromise, new Promise((r) => setTimeout(r, 4000))]);
+        await raceWithTimeout(exitPromise, 4000);
         throw new Error('Headless Brave did not exit gracefully within 20s after Browser.close; aborting to avoid unpersisted bookmarks.');
       }
     }
@@ -737,10 +678,18 @@ Options:
 
     // STEP 2: Validate target path safety, ownership, and acquire exclusive lock
     const canonicalDir = assertSafeProfilePath(opts.profileDir);
-    const plan = classifyProfileTarget(opts.profileDir, opts.reset, seedSha256);
+    // Pre-lock checks only fail fast; the plan acted on comes from the re-check under the lock below.
+    classifyProfileTarget(opts.profileDir, opts.reset, seedSha256);
     checkBraveSingletonLock(opts.profileDir);
     profileLock = acquireProfileLock(canonicalDir, opts.port);
-    // Re-check Brave SingletonLock after acquiring launcher lock
+    // Re-check everything under the launcher lock: another launcher may have created, seeded, reset or
+    // replaced the target between the checks above and acquiring the lock.
+    if (assertSafeProfilePath(opts.profileDir) !== canonicalDir) {
+      throw new Error(
+        `--profile directory ${opts.profileDir} changed while acquiring the launcher lock (it no longer resolves to ${canonicalDir}). Re-run the launcher.`
+      );
+    }
+    const plan = classifyProfileTarget(opts.profileDir, opts.reset, seedSha256);
     checkBraveSingletonLock(opts.profileDir);
 
     const extDir = path.join(opts.profileDir, '_extension_unpacked');

@@ -8,18 +8,19 @@
   /* Density: one horizontal inset and a tight vertical rhythm so a typical save fits in 600 px. */
   --pad-x: 0.75rem;
   --gap: 0.5rem;
+  /* Height of the pinned Save/Cancel row (32px buttons + padding + border). */
+  --actions-row-h: calc(32px + 1rem + 1px);
 }
 
+/* A fixed 400 px intrinsic width, so the browser always sizes the popup window to 400 px, that
+   still fills any wider window (e.g. the 440 px right-click review window) with no empty strip.
+   No narrow-viewport override: browsers measure a popup while its window is still tiny, and a
+   (max-width) rule switching to 100% then let the longest unbreakable line set the window width. */
 body {
   inline-size: 400px;
+  min-inline-size: 100%;
   min-block-size: 280px;
   line-height: 1.4;
-}
-
-@media (max-width: 399px) {
-  body {
-    inline-size: 100%;
-  }
 }
 
 /* Browsers cap action popups at 600 px tall. Keep the header, the Save/Cancel row and the footer in
@@ -100,6 +101,8 @@ body {
   scrollbar-width: thin;
   /* No bottom padding: the sticky actions row supplies its own, so it sits flush when pinned. */
   padding: 0.625rem var(--pad-x) 0;
+  /* WCAG 2.4.11: keyboard focus scrolls a control above the pinned Save row, never behind it. */
+  scroll-padding-block: 0.5rem calc(var(--actions-row-h) + 0.5rem);
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -701,6 +704,10 @@ body {
 }
 
 @media (pointer: coarse) {
+  :root {
+    --actions-row-h: calc(48px + 1rem + 1px);
+  }
+
   .btn-compact,
   .link-btn,
   .popup-main .duplicate-select,

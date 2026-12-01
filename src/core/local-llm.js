@@ -47,6 +47,12 @@ const EMAIL_AT_RE = new RegExp(`[a-z0-9][a-z0-9._%+-]*@${HOST_LABELS}(?![a-z0-9-
 // A dotted host with a letter TLD immediately followed by a path, query, or fragment
 // ("example.com/reset?token=…"). Bare hosts ("docs.rs") and "UI/UX"-style prose are left alone.
 const SCHEMELESS_HOST_PATH_AT_RE = new RegExp(`(${HOST_LABELS})(?::\\d{1,5})?(?=[/?#][^\\s])`, 'iy');
+// Schemeless local addresses ("localhost:8080/notes?tag=x", "127.0.0.1/admin", "[::1]:3000/x"). A port
+// or path is required, so prose such as "runs on localhost" and bare IP addresses stay readable.
+const IPV4_SRC = '(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}';
+const LOCAL_ADDRESS_SRC = `(?:localhost|${IPV4_SRC}|\\[[0-9a-f:.]+\\])(?:(?::\\d{1,5})(?![\\d])|(?=[/?#][^\\s]))`;
+const LOCAL_ADDRESS_AT_RE = new RegExp(LOCAL_ADDRESS_SRC, 'iy');
+const LOCAL_ADDRESS_ANYWHERE_RE = new RegExp(`(?:^|[^a-z0-9.])${LOCAL_ADDRESS_SRC}`, 'i');
 const EMAIL_ANYWHERE_RE = new RegExp(`[a-z0-9][a-z0-9._%+-]*@${HOST_LABELS}`, 'i');
 const SCHEMELESS_HOST_PATH_ANYWHERE_RE = new RegExp(
   `(?:^|[^a-z0-9@.])${HOST_LABELS}(?::\\d{1,5})?[/?#][^\\s]`,
@@ -55,7 +61,11 @@ const SCHEMELESS_HOST_PATH_ANYWHERE_RE = new RegExp(
 
 /** True when text contains an email address or a schemeless host/path link. */
 function containsBareLinkOrEmail(text) {
-  return EMAIL_ANYWHERE_RE.test(text) || SCHEMELESS_HOST_PATH_ANYWHERE_RE.test(text);
+  return (
+    EMAIL_ANYWHERE_RE.test(text) ||
+    SCHEMELESS_HOST_PATH_ANYWHERE_RE.test(text) ||
+    LOCAL_ADDRESS_ANYWHERE_RE.test(text)
+  );
 }
 
 /**
@@ -295,6 +305,19 @@ export function redactTextForLlm(rawText, maxLen = 220) {
         continue;
       }
 
+      if (ch === '[' || /[a-z0-9]/i.test(ch)) {
+        // Local addresses with a port or path: removed entirely (they say nothing about the topic).
+        LOCAL_ADDRESS_AT_RE.lastIndex = i;
+        if (LOCAL_ADDRESS_AT_RE.test(cleaned)) {
+          const end = scanBalancedUrlEnd(cleaned, i);
+          const rawTok = cleaned.slice(i, end);
+          const trailing = rawTok.match(TRAILING_PUNCT_RE)?.[0] || '';
+          out += `[local-address]${trailing}`;
+          i = end;
+          continue;
+        }
+      }
+
       if (/[a-z0-9]/i.test(ch)) {
         // Email addresses: removed entirely, since the local part usually identifies a person.
         EMAIL_AT_RE.lastIndex = i;
@@ -348,7 +371,9 @@ export function redactTextForLlm(rawText, maxLen = 220) {
         const queryIdx = core.indexOf('?', 1);
         const isMultiSegmentPath = slashIdx > 1 && slashIdx < core.length - 1;
         const isQueryPath = queryIdx >= 1 && queryIdx < core.length - 1;
-        if (isMultiSegmentPath || isQueryPath) {
+        const hashIdx = core.indexOf('#', 1);
+        const isFragmentPath = hashIdx >= 2 && hashIdx < core.length - 1; // "/topic#section"
+        if (isMultiSegmentPath || isQueryPath || isFragmentPath) {
           out += `[redacted-path]${trailing}`;
           i = end;
           continue;
@@ -621,10 +646,11 @@ export async function listLocalModels(settings, externalSignal, timeoutMs = 5000
       ok: false,
       models: [],
       remoteModels: [],
-      error: `Could not reach ${base}.`,
+      // Browsers report a refused redirect (redirect: 'error') the same way as an unreachable server.
+      error: `Could not reach ${base}, or it answered with a redirect (blocked for security).`,
       hint: isOllama
-        ? 'Make sure Ollama is running locally (open Ollama or run `ollama serve`).'
-        : 'Make sure your local server is listening on this loopback port.'
+        ? 'Make sure Ollama is running locally (open Ollama or run `ollama serve`). If it is running, check that this exact URL does not redirect.'
+        : 'Make sure your local server is listening on this loopback port, and that this exact URL does not redirect.'
     };
   }
 }
@@ -1345,6 +1371,10 @@ export async function refineWithLocalLLM({
     if (err?.name === 'TypeError' && /redirect/i.test(String(err.message))) {
       return { ok: false, error: 'Blocked redirect from local server — kept built-in suggestions.' };
     }
+    if (err?.name === 'TypeError') {
+      // "Failed to fetch": the server is unreachable or it redirected (refused for security).
+      return { ok: false, error: 'Could not reach the local server, or it redirected (blocked) — kept built-in suggestions.' };
+    }
     return {
       ok: false,
       error: err?.message || 'Failed to query local model server.'
@@ -1354,7 +1384,7 @@ export async function refineWithLocalLLM({
 
 export function describePayloadFields(sendExtendedContext) {
   if (sendExtendedContext) {
-    return 'Page hostname (no path/query/fragment), sanitized title, description, up to 3 headings, a 320-char page snippet, candidate folder paths, counts, and up to 3 sample bookmark titles per candidate folder (best-effort redaction of links, including bare host/path links, query paths, and email addresses).';
+    return 'Page hostname (no path/query/fragment), sanitized title, description, up to 3 rendered headings, a 320-char snippet of rendered page text, candidate folder paths, counts, and up to 3 sample bookmark titles per candidate folder (best-effort redaction of links, including bare host/path links, local addresses, query and fragment paths, and email addresses).';
   }
-  return 'Page hostname (no path/query/fragment), sanitized title, description, up to 3 headings (best-effort redaction of links, including bare host/path links, query paths, and email addresses), and candidate folder paths + bookmark counts. Historical bookmark titles and page body text are NOT sent.';
+  return 'Page hostname (no path/query/fragment), sanitized title, description, up to 3 rendered headings (best-effort redaction of links, including bare host/path links, local addresses, query and fragment paths, and email addresses), and candidate folder paths + bookmark counts. Historical bookmark titles and page body text are NOT sent.';
 }

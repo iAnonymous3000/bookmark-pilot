@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Bookmark Pilot suggests the best bookmark folder and a clean title as you save a page. It runs entirely inside Brave, with no developer servers and no telemetry.">
+  <meta name="description" content="Bookmark Pilot suggests the best bookmark folder and a clean title as you save a page. Its built-in engine runs inside Brave, with no developer servers and no telemetry.">
   <title>Bookmark Pilot: Smart bookmarks for Brave</title>
   <link rel="icon" href="icon-128.png" type="image/png">
   <style>
@@ -115,7 +115,9 @@
         </div>
       </div>
       <p class="lead">
-        Suggests the best bookmark folder and a clean title as you save a page. Everything runs inside        Brave: no developer servers, no telemetry, and no install-time host permissions.
+        Suggests the best bookmark folder and a clean title as you save a page. The built-in engine runs
+        inside Brave: no developer servers, no telemetry, and no install-time host permissions. An optional local
+        model server, off by default, is a separate program you run and control.
       </p>
       <nav class="links" aria-label="Project links">
         <a class="primary" href="https://github.com/iAnonymous3000/bookmark-pilot">Source on GitHub</a>
@@ -130,9 +132,9 @@
     <ul>
       <li><strong>Folder suggestions as you save.</strong> Ranks your existing folders locally using folder paths, the bookmarks already inside them, and sites you save often.</li>
       <li><strong>One-click clean titles.</strong> Offers a tidier title without site clutter or unread-count badges, and never overwrites what you type.</li>
-      <li><strong>Tidy loose bookmarks.</strong> When a page matches bookmarks that aren't in a subfolder yet, offers to group the ones you pick into a new folder, with Undo.</li>
+      <li><strong>Tidy loose bookmarks.</strong> When a page matches bookmarks that aren't in a subfolder yet, offers to group the ones you pick into a new folder. Undo puts them back and keeps anything you have renamed or moved since.</li>
       <li><strong>Keyboard first.</strong> Open with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> on macOS), press <kbd>1</kbd>–<kbd>3</kbd> to pick a folder, and <kbd>Enter</kbd> to save.</li>
-      <li><strong>Private by design.</strong> Private windows are never recorded. An optional local model server (Ollama, LM Studio or llama.cpp on your own computer) is off until you turn it on.</li>
+      <li><strong>Private by design.</strong> In Private windows, Bookmark Pilot keeps no learning data or Undo records and never uses a model server. A bookmark you choose to save there is kept by Brave like any other. The optional local model server (Ollama, LM Studio or llama.cpp on your own computer) is off until you turn it on.</li>
     </ul>
 
     <h2>Try it</h2>

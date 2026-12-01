@@ -528,7 +528,7 @@ iframe { display: block; border: 0; inline-size: 400px; block-size: ${POPUP_MAX_
     <div class="cards">
       <div class="card"><strong>Understands cryptic folder names</strong><span>Matches against the links already inside each folder, not just folder titles.</span></div>
       <div class="card"><strong>You choose what moves</strong><span>Every link starts unchecked, and you can rename the folder before anything is created.</span></div>
-      <div class="card"><strong>Undo puts it all back</strong><span>Returns each link to its original spot and removes the folder it created.</span></div>
+      <div class="card"><strong>Undo puts it all back</strong><span>Returns each link to its original spot and removes the new folder, unless you have changed it since.</span></div>
     </div>
   </div>
   ${sceneScript('cluster')}

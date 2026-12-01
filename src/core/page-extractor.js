@@ -23,6 +23,9 @@ export function extractPageSignalsInTab() {
     (Boolean(document.querySelector('embed[type="application/pdf"]')) &&
       (document.body?.children?.length || 0) <= 2);
 
+  // Only text the page actually renders may be summarized. Hidden text (collapsed sections,
+  // display:none, visibility:hidden, zero opacity, or clipped "visually hidden" text) must never
+  // reach the page summary or the optional local-model prompt.
   const isHiddenOrNonContent = (node) => {
     if (!node) return true;
     if (node.hidden) return true;
@@ -33,21 +36,38 @@ export function extractPageSignalsInTab() {
       return true;
     }
     try {
-      const style = window.getComputedStyle?.(node);
-      if (style && (style.display === 'none' || style.visibility === 'hidden')) {
-        return true;
+      if (typeof node.checkVisibility === 'function') {
+        // Checks the element AND every ancestor: display, content-visibility (closed <details>),
+        // visibility and opacity. Both option spellings are passed for older and newer engines.
+        const rendered = node.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+          checkOpacity: true,
+          checkVisibilityCSS: true
+        });
+        if (!rendered) return true;
+      } else {
+        for (let n = node; n && n.nodeType === 1; n = n.parentElement) {
+          const style = window.getComputedStyle(n);
+          if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+            return true;
+          }
+        }
       }
+      // Clipped or collapsed to (nearly) nothing, e.g. off-screen "visually hidden" text.
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return true;
     } catch {
-      // Ignore style lookup failures
+      // If rendering can't be confirmed, leave the text out.
+      return true;
     }
     return false;
   };
 
+  // innerText reflects rendering (it skips hidden descendants). Never fall back to textContent,
+  // which includes hidden text.
   const getVisibleText = (node, maxChars) => {
-    const raw =
-      typeof node.innerText === 'string' && node.innerText.length > 0
-        ? node.innerText
-        : node.textContent || '';
+    const raw = typeof node.innerText === 'string' ? node.innerText : '';
     return raw.slice(0, maxChars).replace(/\s+/g, ' ').trim();
   };
 

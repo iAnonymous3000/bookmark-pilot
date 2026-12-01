@@ -294,6 +294,33 @@ async function digestUrl(url) {
     .slice(0, 32);
 }
 
+/** Hash of a bookmark or folder title, so the Undo journal can tell if it was renamed (never the title itself). */
+async function digestTitle(title) {
+  return digestUrl(`title:${String(title ?? '')}`);
+}
+
+/**
+ * What one Organize operation created, as kept in the Undo journal. Undo removes a created object
+ * only while it is provably unchanged: same title (by hash), same place, and (for the folder) empty.
+ */
+const CREATION_FIELDS = [
+  'createdFolderId',
+  'createdPageBookmarkId',
+  'createdFolderParentId',
+  'createdFolderTitleHash',
+  'createdPageTitleHash'
+];
+
+function pickCreations(source) {
+  const out = {};
+  for (const key of CREATION_FIELDS) out[key] = source?.[key] ?? null;
+  return out;
+}
+
+function hasCreations(source) {
+  return Boolean(source?.createdFolderId || source?.createdPageBookmarkId);
+}
+
 async function getLiveBookmarkSafe(id) {
   try {
     const nodes = await chrome.bookmarks.get(String(id));
@@ -847,6 +874,8 @@ function applyExistingMatchSelection(index) {
  */
 async function restoreRecoverableUndoState(gen = state.loadGen) {
   if (state.isIncognito || !globalThis.chrome?.storage?.session || !state.activeUrl) return;
+  // Cleanup finished here for an Undo that a closed dialog interrupted; the caller reloads if needed.
+  const finishedCleanup = { removedAny: false, removedPage: false, folderTitles: [], keptChanged: false };
   // A Refresh can start a newer load while this one awaits storage; never let a stale load
   // install its page's Undo records or cluster card into the newer page's view.
   const isStale = () => gen !== state.loadGen;
@@ -904,8 +933,7 @@ async function restoreRecoverableUndoState(gen = state.loadGen) {
               opId: op.opId,
               pageUrlHash,
               folderId: op.folderId,
-              createdFolderId: op.createdFolderId ?? null,
-              createdPageBookmarkId: op.createdPageBookmarkId ?? null,
+              ...pickCreations(op),
               inFlight: false,
               undoing: false,
               leaseUntil: 0,
@@ -928,14 +956,30 @@ async function restoreRecoverableUndoState(gen = state.loadGen) {
           rev: currentRev,
           folderId: op.folderId,
           pageUrlHash,
-          createdFolderId: op.createdFolderId ?? null,
-          createdPageBookmarkId: op.createdPageBookmarkId ?? null,
+          ...pickCreations(op),
           createdAt: op.createdAt,
           expiresAt: op.expiresAt
         });
         for (const rec of recoverableForOp) {
           byBookmarkId.set(rec.id, rec);
         }
+      } else if (op.undoing && hasCreations(op)) {
+        // The user clicked Undo and every loose link is already back, but the dialog closed before
+        // removing what this operation created. Finish that cleanup now (unchanged objects only),
+        // then retire the entry. Without the `undoing` claim there is no proof the user asked for
+        // Undo, so such entries are only retired, never acted on.
+        const cleaned = await removeOperationCreations({
+          ...pickCreations(op),
+          folderId: op.folderId,
+          pageUrlHash: op.pageUrlHash || pageUrlHash
+        });
+        await writeClusterOperation(op.opId, null, { expectedRev: op.rev });
+        if (cleaned.removedPageId || cleaned.removedFolderId) {
+          finishedCleanup.removedAny = true;
+          if (cleaned.removedFolderTitle) finishedCleanup.folderTitles.push(cleaned.removedFolderTitle);
+          if (cleaned.removedPageId) finishedCleanup.removedPage = true;
+        }
+        if (cleaned.keptChangedPage || cleaned.keptChangedFolder) finishedCleanup.keptChanged = true;
       } else {
         await writeClusterOperation(op.opId, null, { expectedRev: op.rev });
       }
@@ -958,6 +1002,7 @@ async function restoreRecoverableUndoState(gen = state.loadGen) {
       state.commitState.movedRecords = [];
       state.commitState.recoveredOps = new Map();
     }
+    return finishedCleanup;
   } catch {
     // Non-fatal
   }
@@ -1513,9 +1558,13 @@ async function handleClusterOrganize() {
   const opCreatedAt = Date.now();
   let expiresAt = opCreatedAt + JOURNAL_TTL_MS;
   let opMovedItems = [];
-  // IDs (never URLs or titles) of what THIS operation created, so Undo can remove them again.
+  // What THIS operation created (IDs plus hashes of their titles, never URLs or titles), so Undo can
+  // remove them again, but only while they are still exactly as created.
   let createdFolderIdForOp = null;
   let createdPageBookmarkIdForOp = null;
+  let createdFolderSnapshot = null;
+  let createdPageTitle = null;
+  let creationsForOp = pickCreations(null);
 
   try {
     const alreadyMovedIds = new Set(state.commitState.movedRecords.map((r) => String(r.id)));
@@ -1563,6 +1612,11 @@ async function handleClusterOrganize() {
           });
           folderId = String(createdFolder.id);
           folderCreatedNow = true;
+          // Record what the browser actually stored, not what we asked for.
+          createdFolderSnapshot = {
+            parentId: String(createdFolder.parentId ?? parentId),
+            title: createdFolder.title ?? suggestedName
+          };
         }
         state.commitState.createdFolderId = folderId;
         state.commitState.createdFolderName = suggestedName;
@@ -1590,12 +1644,20 @@ async function handleClusterOrganize() {
           });
           state.commitState.createdBookmarkId = String(created.id);
           pageBookmarkCreatedNow = true;
+          createdPageTitle = created.title ?? title;
         }
       }
     });
 
     createdFolderIdForOp = folderCreatedNow ? String(folderId) : null;
     createdPageBookmarkIdForOp = pageBookmarkCreatedNow ? String(state.commitState.createdBookmarkId) : null;
+    creationsForOp = {
+      createdFolderId: createdFolderIdForOp,
+      createdPageBookmarkId: createdPageBookmarkIdForOp,
+      createdFolderParentId: createdFolderIdForOp ? createdFolderSnapshot?.parentId ?? null : null,
+      createdFolderTitleHash: createdFolderIdForOp ? await digestTitle(createdFolderSnapshot?.title) : null,
+      createdPageTitleHash: createdPageBookmarkIdForOp ? await digestTitle(createdPageTitle) : null
+    };
 
     // Record each bookmark's original position in the pending journal BEFORE any move, so Undo
     // (including crash recovery) can put it back exactly where it was.
@@ -1661,8 +1723,7 @@ async function handleClusterOrganize() {
               opId,
               pageUrlHash,
               folderId: String(folderId),
-              createdFolderId: createdFolderIdForOp,
-              createdPageBookmarkId: createdPageBookmarkIdForOp,
+              ...creationsForOp,
               inFlight: true,
               leaseUntil: Date.now() + OPERATION_LEASE_MS,
               createdAt: opCreatedAt,
@@ -1704,8 +1765,7 @@ async function handleClusterOrganize() {
                 opId,
                 pageUrlHash,
                 folderId: String(folderId),
-                createdFolderId: createdFolderIdForOp,
-                createdPageBookmarkId: createdPageBookmarkIdForOp,
+                ...creationsForOp,
                 inFlight: inFlightFlag,
                 leaseUntil: inFlightFlag ? Date.now() + OPERATION_LEASE_MS : 0,
                 createdAt: opCreatedAt,
@@ -1801,8 +1861,7 @@ async function handleClusterOrganize() {
           rev: opRev,
           folderId: String(folderId),
           pageUrlHash,
-          createdFolderId: createdFolderIdForOp,
-          createdPageBookmarkId: createdPageBookmarkIdForOp,
+          ...creationsForOp,
           createdAt: opCreatedAt,
           expiresAt
         });
@@ -1889,8 +1948,7 @@ async function handleClusterOrganize() {
               opId,
               pageUrlHash,
               folderId: String(folderId || ''),
-              createdFolderId: createdFolderIdForOp,
-              createdPageBookmarkId: createdPageBookmarkIdForOp,
+              ...creationsForOp,
               inFlight: false,
               leaseUntil: 0,
               createdAt: opCreatedAt,
@@ -1916,8 +1974,7 @@ async function handleClusterOrganize() {
           rev: finalRev,
           folderId: String(folderId || ''),
           pageUrlHash,
-          createdFolderId: createdFolderIdForOp,
-          createdPageBookmarkId: createdPageBookmarkIdForOp,
+          ...creationsForOp,
           createdAt: opCreatedAt,
           expiresAt
         });
@@ -1931,26 +1988,39 @@ async function handleClusterOrganize() {
 
 /**
  * Removes the page bookmark and the folder that one Organize operation created, but only while
- * they are provably untouched: the page bookmark must still hold the same URL (by hash) inside the
- * operation's folder, and the folder is removed only once it is empty.
+ * they are provably exactly as created. The user may have renamed, moved or filled them since
+ * (in this dialog or any other window), and Undo must never delete their later edits:
+ * - the page bookmark must still have the same URL and title (by hash), inside the operation's folder;
+ * - the folder must still have the same title (by hash) and parent, and be empty.
+ * Journal entries written before titles were recorded lack that evidence, so their objects are kept.
  */
 async function removeOperationCreations(info) {
-  const result = { removedPageId: null, removedFolderId: null, removedFolderTitle: '' };
+  const result = {
+    removedPageId: null,
+    removedFolderId: null,
+    removedFolderTitle: '',
+    keptChangedPage: false,
+    keptChangedFolder: false
+  };
   if (!info) return result;
 
-  if (info.createdPageBookmarkId && info.pageUrlHash) {
+  if (info.createdPageBookmarkId) {
     const page = await getLiveBookmarkSafe(info.createdPageBookmarkId);
-    if (
-      page.exists &&
-      page.node?.url &&
-      String(page.node.parentId) === String(info.folderId) &&
-      (await digestUrl(page.node.url)) === info.pageUrlHash
-    ) {
-      try {
-        await chrome.bookmarks.remove(String(info.createdPageBookmarkId));
-        result.removedPageId = String(info.createdPageBookmarkId);
-      } catch {
-        // Leave it in place; the folder check below will then keep the folder too.
+    if (page.exists && page.node?.url) {
+      const unchanged =
+        Boolean(info.pageUrlHash && info.createdPageTitleHash) &&
+        String(page.node.parentId) === String(info.folderId) &&
+        (await digestUrl(page.node.url)) === info.pageUrlHash &&
+        (await digestTitle(page.node.title)) === info.createdPageTitleHash;
+      if (unchanged) {
+        try {
+          await chrome.bookmarks.remove(String(info.createdPageBookmarkId));
+          result.removedPageId = String(info.createdPageBookmarkId);
+        } catch {
+          // Leave it in place; the folder check below will then keep the folder too.
+        }
+      } else {
+        result.keptChangedPage = true;
       }
     }
   }
@@ -1958,15 +2028,23 @@ async function removeOperationCreations(info) {
   if (info.createdFolderId && typeof chrome.bookmarks.getChildren === 'function') {
     const folder = await getLiveBookmarkSafe(info.createdFolderId);
     if (folder.exists && !folder.node?.url) {
-      try {
-        const children = await chrome.bookmarks.getChildren(String(info.createdFolderId));
-        if ((children || []).length === 0) {
-          await chrome.bookmarks.remove(String(info.createdFolderId));
-          result.removedFolderId = String(info.createdFolderId);
-          result.removedFolderTitle = String(folder.node.title || '');
+      const unchanged =
+        Boolean(info.createdFolderTitleHash && info.createdFolderParentId) &&
+        String(folder.node.parentId) === String(info.createdFolderParentId) &&
+        (await digestTitle(folder.node.title)) === info.createdFolderTitleHash;
+      if (!unchanged) {
+        result.keptChangedFolder = true;
+      } else {
+        try {
+          const children = await chrome.bookmarks.getChildren(String(info.createdFolderId));
+          if ((children || []).length === 0) {
+            await chrome.bookmarks.remove(String(info.createdFolderId));
+            result.removedFolderId = String(info.createdFolderId);
+            result.removedFolderTitle = String(folder.node.title || '');
+          }
+        } catch {
+          // Non-empty or already gone: keep it.
         }
-      } catch {
-        // Non-empty or already gone: keep it.
       }
     }
   }
@@ -2069,9 +2147,11 @@ async function handleClusterUndo() {
     const opOrder = [...new Set(ordered.map((r) => r.opId).filter(Boolean))];
     let removedPageCount = 0;
     const removedFolderTitles = [];
+    let keptChanged = false;
     for (const opId of opOrder) {
       if (failedOpIds.has(opId)) continue;
       const cleaned = await removeOperationCreations(opInfo(opId));
+      if (cleaned.keptChangedPage || cleaned.keptChangedFolder) keptChanged = true;
       if (cleaned.removedPageId) {
         removedPageCount++;
         if (state.commitState.createdBookmarkId === cleaned.removedPageId) {
@@ -2109,8 +2189,7 @@ async function handleClusterUndo() {
               opId,
               pageUrlHash: info?.pageUrlHash || meta?.pageUrlHash || currentPageUrlHash,
               folderId: meta?.folderId || left[0].destFolderId,
-              createdFolderId: info?.createdFolderId ?? null,
-              createdPageBookmarkId: info?.createdPageBookmarkId ?? null,
+              ...pickCreations(info),
               inFlight: false,
               undoing: false,
               leaseUntil: 0,
@@ -2161,6 +2240,7 @@ async function handleClusterUndo() {
       const notes = [];
       if (skippedNewer > 0) notes.push(`${skippedNewer} already moved or deleted`);
       if (staleCount > 0) notes.push('other operations already undone');
+      if (keptChanged) notes.push('kept the new folder or bookmark you changed');
       const suffix = notes.length > 0 ? ` (${notes.join('; ')})` : '';
       let cleanupText = '';
       if (removedFolderTitles.length === 1) {
@@ -2824,8 +2904,25 @@ async function loadPopupForTab(explicitTabId = null, opts = {}) {
       }
     }
 
-    await restoreRecoverableUndoState(gen);
+    const finished = await restoreRecoverableUndoState(gen);
     if (gen !== state.loadGen) return;
+    if (finished && (finished.removedAny || finished.keptChanged)) {
+      const done = [];
+      if (finished.folderTitles.length === 1) {
+        done.push(`removed the new folder “${finished.folderTitles[0]}”`);
+      } else if (finished.folderTitles.length > 1) {
+        done.push(`removed ${finished.folderTitles.length} new folders`);
+      }
+      if (finished.removedPage) done.push('removed this page’s new bookmark');
+      if (finished.keptChanged) done.push('kept the new folder or bookmark you changed');
+      const message = `Finished an Undo that was interrupted: ${done.join(' and ')}.`;
+      // The page's own bookmark or the folder list may have changed: reload so Save reflects it.
+      if (finished.removedAny && (await reloadCurrentTarget())) {
+        showStatus(message);
+        return;
+      }
+      showStatus(message);
+    }
 
     if (!state.userHasInteracted && !el.saveBtn.disabled) {
       el.saveBtn.focus({ preventScroll: true });
