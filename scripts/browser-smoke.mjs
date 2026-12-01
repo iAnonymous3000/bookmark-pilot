@@ -16,16 +16,30 @@
  *   7. At the 400x600 popup size, Save is visible and unobstructed, and keyboard focus never hides
  *      behind the pinned Save row while tabbing through a long checklist (WCAG 2.4.11).
  *   8. No rendered text in Settings (with setup help open) is smaller than 12 px.
+ *   9. The real popup, pointed at a real page: Organize then Undo removes the new folder and page
+ *      bookmark when unchanged, and keeps both when the user renamed and moved them afterwards.
  *
  * Usage: node scripts/browser-smoke.mjs   (BRAVE_BIN or CHROME_BIN to choose the browser)
  * Uses a throwaway profile; your own browser profile is never touched.
  */
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
+
+// Check 9: a page whose title matches three loose bookmarks on the bar (the regression-test fixture).
+const UNDO_PAGE_HTML = '<!doctype html><title>DF64 Espresso Grinder Review</title><h1>Espresso Grinder</h1><p>Espresso grinder review.</p>';
+const UNDO_BAR = [
+  'Niche Zero Espresso Grinder Review',
+  'Weather Radar',
+  'Best Burr Grinders for Espresso',
+  'Bank Login',
+  'Espresso Grinder Buying Guide',
+  'Train Timetable'
+];
 
 // Check 5 fixture: one visible heading and paragraph; everything else is hidden in a different way.
 const EXTRACTOR_FIXTURE = `
@@ -120,7 +134,13 @@ async function waitFor(fn, label, timeoutMs = 15000) {
 }
 
 function stageExtension(dir) {
-  fs.copyFileSync(path.join(PROJECT_ROOT, 'manifest.json'), path.join(dir, 'manifest.json'));
+  // Test-only: host access to 127.0.0.1 stands in for the activeTab grant a real toolbar click or
+  // right-click gives, so check 9 can drive the popup against a local fixture page (read its URL
+  // and title, run the extractor). The shipped manifest is unchanged; the release audit separately
+  // enforces that it requests no install-time hosts.
+  const manifest = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'manifest.json'), 'utf8'));
+  manifest.host_permissions = ['http://127.0.0.1/*'];
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   fs.cpSync(path.join(PROJECT_ROOT, 'icons'), path.join(dir, 'icons'), { recursive: true });
   fs.cpSync(path.join(PROJECT_ROOT, 'src'), path.join(dir, 'src'), { recursive: true });
 }
@@ -391,6 +411,107 @@ async function main() {
       })()`);
       await cdp.send('Target.closeTarget', { targetId: page.targetId });
       if (small.length) throw new Error(`below 12 px: ${small.slice(0, 5).join('; ')}`);
+    });
+
+    // 9. Real popup Organize/Undo against a real page (external review P1: Undo deleted later edits).
+    await check('Real popup: Undo removes an unchanged new folder, keeps one renamed and moved after Organize', async () => {
+      const server = http.createServer((req, res) => {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(UNDO_PAGE_HTML);
+      });
+      await new Promise((r) => server.listen(0, '127.0.0.1', r));
+      const pageUrl = `http://127.0.0.1:${server.address().port}/df64`;
+      const sw = (expr) => cdp.evaluate(swSession, expr);
+      const barTitles = () => sw(`chrome.bookmarks.getChildren('1').then((c) => c.map((n) => n.title))`);
+      let helper = null;
+      try {
+        await sw(`(async () => {
+          for (const [i, title] of ${JSON.stringify(UNDO_BAR)}.entries()) {
+            await chrome.bookmarks.create({ parentId: '1', title, url: 'https://bar.test/' + i });
+          }
+          return true;
+        })()`);
+        await cdp.send('Target.createTarget', { url: pageUrl });
+        await waitFor(() => sw(`chrome.tabs.query({ url: ${JSON.stringify(pageUrl)} }).then((t) => t[0]?.status === 'complete')`), 'fixture tab');
+        helper = await openExtensionPage(cdp, `${base}/src/options/options.html`);
+        await waitFor(() => cdp.evaluate(helper.sessionId, 'document.readyState === "complete"'), 'helper page');
+
+        const organizeThenUndo = async (folderName, editAfterOrganize) => {
+          // A review token points the popup at the fixture tab, exactly as the right-click fallback does.
+          const token = await cdp.evaluate(helper.sessionId, `(async () => {
+            const { storeReviewHandle } = await import(chrome.runtime.getURL('src/core/session-store.js'));
+            const [tab] = await chrome.tabs.query({ url: ${JSON.stringify(pageUrl)} });
+            return storeReviewHandle(tab);
+          })()`);
+          const popup = await openExtensionPage(cdp, `${base}/src/popup/popup.html?reviewToken=${encodeURIComponent(token)}`);
+          const ui = (expr) => cdp.evaluate(popup.sessionId, expr);
+          try {
+            await waitFor(() => ui('document.getElementById("engine-meta").textContent !== "Analyzing…"'), 'popup init');
+            if (await ui('document.getElementById("cluster-card").hidden')) throw new Error('cluster card not offered for the fixture page');
+            await ui(`(() => {
+              const name = document.getElementById('cluster-name-input');
+              name.value = ${JSON.stringify(folderName)};
+              name.dispatchEvent(new Event('input', { bubbles: true }));
+              document.getElementById('cluster-select-all-btn').click();
+              return true;
+            })()`);
+            await waitFor(() => ui('/move 3 into/.test(document.getElementById("cluster-apply-btn").textContent)'), 'all three selected');
+            await ui('document.getElementById("cluster-apply-btn").click(), true');
+            await waitFor(() => ui('/moved 3 bookmarks/.test(document.getElementById("status-banner").textContent)'), 'organize done');
+            const created = await sw(`(async () => {
+              const folder = (await chrome.bookmarks.getChildren('1')).find((n) => !n.url && n.title === ${JSON.stringify(folderName)});
+              const page = folder && (await chrome.bookmarks.getChildren(folder.id)).find((n) => n.url === ${JSON.stringify(pageUrl)});
+              return { folderId: folder?.id || null, pageId: page?.id || null };
+            })()`);
+            if (!created.folderId || !created.pageId) throw new Error(`Organize did not create the folder and page bookmark: ${JSON.stringify(created)}`);
+            if (editAfterOrganize) {
+              await sw(`(async () => {
+                await chrome.bookmarks.update(${JSON.stringify(created.pageId)}, { title: 'My grinder notes' });
+                await chrome.bookmarks.update(${JSON.stringify(created.folderId)}, { title: 'Grinders' });
+                await chrome.bookmarks.move(${JSON.stringify(created.folderId)}, { parentId: '2' });
+                return true;
+              })()`);
+            }
+            await ui('document.getElementById("cluster-undo-btn").click(), true');
+            await waitFor(() => ui('/original position/.test(document.getElementById("status-banner").textContent)'), 'undo done');
+            const status = await ui('document.getElementById("status-banner").textContent');
+            const after = await sw(`(async () => {
+              const get = async (id) => { try { return (await chrome.bookmarks.get(id))[0]; } catch { return null; } };
+              const folder = await get(${JSON.stringify(created.folderId)});
+              const page = await get(${JSON.stringify(created.pageId)});
+              return { folder: folder && { title: folder.title, parentId: folder.parentId }, page: page && { title: page.title, parentId: page.parentId } };
+            })()`);
+            return { created, after, status, bar: await barTitles() };
+          } finally {
+            await cdp.send('Target.closeTarget', { targetId: popup.targetId }).catch(() => {});
+          }
+        };
+
+        // Round 1: unchanged, so Undo removes what it created and restores the bar exactly.
+        const plain = await organizeThenUndo('Coffee Gear', false);
+        if (JSON.stringify(plain.bar) !== JSON.stringify(UNDO_BAR)) throw new Error(`bar after plain Undo: ${JSON.stringify(plain.bar)}`);
+        if (plain.after.folder || plain.after.page) throw new Error(`plain Undo left: ${JSON.stringify(plain.after)}`);
+
+        // Round 2: renamed bookmark, renamed and moved folder; Undo restores the bar and keeps both.
+        const edited = await organizeThenUndo('Coffee Gear', true);
+        if (JSON.stringify(edited.bar) !== JSON.stringify(UNDO_BAR)) throw new Error(`bar after edited Undo: ${JSON.stringify(edited.bar)}`);
+        if (edited.after.folder?.title !== 'Grinders' || edited.after.folder?.parentId !== '2') {
+          throw new Error(`edited folder not kept: ${JSON.stringify(edited.after)}`);
+        }
+        if (edited.after.page?.title !== 'My grinder notes' || edited.after.page?.parentId !== edited.created.folderId) {
+          throw new Error(`edited bookmark not kept: ${JSON.stringify(edited.after)}`);
+        }
+        if (!/kept the new folder or bookmark you changed/.test(edited.status)) throw new Error(`status: ${edited.status}`);
+      } finally {
+        if (helper) await cdp.send('Target.closeTarget', { targetId: helper.targetId }).catch(() => {});
+        server.close();
+        await sw(`(async () => {
+          for (const root of ['1', '2']) {
+            for (const n of await chrome.bookmarks.getChildren(root)) await chrome.bookmarks.removeTree(n.id).catch(() => {});
+          }
+          return true;
+        })()`).catch(() => {});
+      }
     });
   } finally {
     if (cdp) {

@@ -65,7 +65,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) runs o
 ## Scripts & Publishing Workflow
 
 - `npm test` — Run all unit, security, multilingual, and 10k-scale performance regression tests.
-- `npm run test:browser` — Load the unpacked extension into headless Brave and check what unit tests cannot: the popup and Settings load under the real extension CSP without errors, Web Locks and session storage are shared between pages and the service worker (and a closed page releases its locks), and bookmark move/index behaviour matches what Undo relies on. Uses a throwaway profile.
+- `npm run test:browser` — Load the unpacked extension into headless Brave and check what unit tests cannot: the popup and Settings load under the real extension CSP without errors, Web Locks and session storage are shared between pages and the service worker (and a closed page releases its locks), bookmark move/index behaviour matches what Undo relies on, and the real popup can Organize and Undo against a local page (keeping a folder you renamed or moved). Also checks rendered-only page extraction, the 500-site cap in real storage, keyboard focus near the pinned Save row, and the 12 px type floor. Uses a throwaway profile.
 - `npm run check:zip` — Check that the committed release ZIP holds exactly `manifest.json`, `icons/` and `src/`, byte for byte, and that its SHA-256 matches the demo kit's pin.
 - `npm run bench` — Time the built-in suggestion pipeline cold (a fresh process per run, like each popup open) on synthetic 2,000 / 10,000 / 30,000-bookmark libraries. Add `--runs N` or `--sizes 5000,20000` to change it.
 - `npm run audit` — Run the draft pre-publish audit (warns on remaining contact/URL placeholders).
