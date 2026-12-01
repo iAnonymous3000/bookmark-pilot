@@ -32,7 +32,7 @@ const ZIP_PATH = path.join(PROJECT_ROOT, 'dist/bookmark-pilot-v1.0.0.zip');
 const DEFAULT_BRAVE_BIN = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser';
 
 const EXPECTED_RELEASE_ZIP_SHA256 =
-  'bc756f61184931bf08e1b54aa851fd246f0275785e7e5c56132fb5eef94d3efb';
+  '070143095f47d18c7a1f0c4d6e8725790ca3cd6c6778f768c35843f33e780300';
 
 const EXPECTED_RUNTIME_FILES = [
   'icons/icon-128.png',

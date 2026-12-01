@@ -384,7 +384,8 @@ const SCENE_STEPS = {
     doc().getElementById('detect-models-btn').click();
     await until(() => /Verified/.test(doc().getElementById('connection-result').textContent));
     const fieldset = doc().getElementById('llm-fieldset').getBoundingClientRect();
-    doc().scrollingElement.scrollTop = Math.max(0, fieldset.top - 20);
+    // Stop inside the 16 px gap above the card so no sliver of the previous card shows.
+    doc().scrollingElement.scrollTop = Math.max(0, fieldset.top - 12);
     await sleep(150);
   `
 };
@@ -405,12 +406,16 @@ function sceneScript(stepsKey) {
     throw new Error('Scene timed out waiting for: ' + fn.toString());
   };
   const fitPopup = () => {
-    // The dialog body scrolls internally, so true content height = page height + hidden body overflow.
+    // Measure the dialog itself, not the document: the document is never shorter than the frame,
+    // so a short popup would otherwise read as 600 px and show blank space below the footer.
+    // The dialog body scrolls internally, so true content height = dialog height + hidden body overflow.
+    // Like the browser, size the frame to the dialog, up to the 600 px cap.
+    const shell = doc().querySelector('.popup-shell');
     const body = doc().querySelector('.popup-main');
     const overflow = body ? body.scrollHeight - body.clientHeight : 0;
-    window.__popupContentHeight = doc().documentElement.scrollHeight + overflow;
-    const h = Math.min(doc().documentElement.scrollHeight, ${POPUP_MAX_HEIGHT});
-    frame.style.height = h + 'px';
+    const shellHeight = Math.ceil(shell.getBoundingClientRect().height);
+    window.__popupContentHeight = shellHeight + overflow;
+    frame.style.height = Math.min(shellHeight, ${POPUP_MAX_HEIGHT}) + 'px';
   };
   // Finding 12 guard: no rendered popup text smaller than minPx.
   const assertMinFontSize = (minPx) => {
